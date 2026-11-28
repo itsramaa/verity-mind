@@ -10,7 +10,7 @@ The default engineering loop, adapted to risk level.
    implies. If a tool, skill, or integration that already does part of the job
    exists, note it; do not plan to rebuild it.
 3. **Impact** - List the components, data, and other domains the change can
-   affect. For `/eng impact`, this step is the deliverable.
+   affect. For `/verity impact`, this step is the deliverable.
 4. **Plan** - Write the plan: files to touch, the order, the test strategy,
    and what "done" means. For L2/L3 the plan is shared with the user before
    implementation.

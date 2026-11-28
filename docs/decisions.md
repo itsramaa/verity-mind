@@ -22,10 +22,31 @@ shipped verbatim and never compiled. `assets/` makes that explicit.
 
 ### Payload and CLI are separate deliverables
 
-`npx verity-mind install` (the CLI) and `/eng init` (an agent-side skill) are
+`npx verity-mind install` (the CLI) and `/verity init` (an agent-side skill) are
 different things. The CLI installs files; the skill is interpreted by the agent.
 Keeping them in separate trees (`src/` vs `assets/` and `templates/`) prevents
 them from being confused.
+
+### Naming: the `verity-mind` skill and the `/verity` command
+
+The skill was renamed from `eng` to `verity-mind`, and the command prefix from
+`/eng` to `/verity`, so the payload matches the package name. The folder is
+`assets/skills/verity-mind/`; the command users type is `/verity`.
+
+### Agent config is managed per-adapter, not copied
+
+Agent configuration follows the extension PRD: one internal model is rendered
+by an adapter-specific renderer into that agent's native files. Cursor gets
+`.mdc` + `.cursorignore`; a generic agent gets `AGENTS.md`. Shared files are
+merged (union for ignore, fenced section for instructions), never rewritten,
+and are governed by a management mode (`manual` is the default).
+
+### Skill scripts are self-contained ESM
+
+The deterministic checks in `assets/skills/verity-mind/scripts/` are plain
+`.mjs` so they run directly under `node` with no build step, which is what lets
+an agent invoke them in place. They stay out of the compiled `dist/` and out
+of the "no raw TypeScript in the tarball" rule.
 
 ### Installers are copy-based, not symlink-based
 
@@ -35,7 +56,7 @@ creating links. This is more portable and easier to uninstall.
 
 ### `yaml` over `js-yaml`
 
-`/eng update` must round-trip YAML the user has written, including comments.
+`/verity update` must round-trip YAML the user has written, including comments.
 The `yaml` package preserves them; `js-yaml` does not. A rule-based editor that
 silently drops comments would corrupt the user's knowledge base.
 

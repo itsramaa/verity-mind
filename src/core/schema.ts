@@ -37,6 +37,10 @@ export const ManagedFileSchema = z.looseObject({
   sha256: z.string().length(64),
   installed_at: z.string().min(1),
   product_version: z.string().min(1),
+  /** What kind of file, for agent-configuration files managed by `init`. */
+  type: z.enum(['skill', 'rule', 'template', 'hook', 'instructions', 'ignore', 'config']).optional(),
+  /** Who owns the file now (PRD extension §6). */
+  ownership: z.enum(['verity-mind', 'shared', 'user']).optional(),
 });
 
 /**

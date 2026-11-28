@@ -16,6 +16,14 @@ export const ConfigSchema = z.looseObject({
   schema_version: z.number().int().positive(),
   /** How many backup directories to keep per machine. */
   backup_retention: z.number().int().min(0).max(100),
+  /**
+   * Agent-configuration management preferences (PRD extension §2). Stored as a
+   * loose object; the full default shape lives in `configuration/modes.ts` so
+   * this module does not depend on it.
+   */
+  configuration_management: z.looseObject({
+    mode: z.enum(['auto', 'manual', 'off']),
+  }).optional(),
 });
 
 export type VerityConfig = z.infer<typeof ConfigSchema>;

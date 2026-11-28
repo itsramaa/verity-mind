@@ -26,7 +26,7 @@ describe('install (global, cursor)', () => {
     expect(result.exitCode, result.messages.join('\n')).toBe(0);
     expect(result.written).toBeGreaterThan(0);
 
-    const skill = path.join(env.home, '.cursor', 'skills', 'eng', 'SKILL.md');
+    const skill = path.join(env.home, '.cursor', 'skills', 'verity-mind', 'SKILL.md');
     const rule = path.join(env.home, '.cursor', 'rules', 'verity-core.mdc');
     expect(existsSync(skill)).toBe(true);
     expect(existsSync(rule)).toBe(true);
@@ -74,6 +74,6 @@ describe('install (global, cursor)', () => {
 describe('asset packaging', () => {
   it('resolves the packaged assets from the repository root', () => {
     // The installer must find its payload relative to the package, not cwd.
-    expect(existsSync(path.join(repoRoot(), 'assets', 'skills', 'eng', 'SKILL.md'))).toBe(true);
+    expect(existsSync(path.join(repoRoot(), 'assets', 'skills', 'verity-mind', 'SKILL.md'))).toBe(true);
   });
 });

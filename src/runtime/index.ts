@@ -8,7 +8,7 @@ export { SQLiteTaskStore } from './sqlite-store.js';
  * Task lifecycle and runtime state (PRD §13).
  *
  * The store is SQLite-backed and lives in VERITY MIND's own runtime directory.
- * It is the persistence behind `verity-mind checkpoint` and the `/eng task`
+ * It is the persistence behind `verity-mind checkpoint` and the `/verity task`
  * commands - and the thing the agent's "before context compaction" hook calls
  * so an interrupted task can be resumed from disk rather than from a lost
  * conversation.

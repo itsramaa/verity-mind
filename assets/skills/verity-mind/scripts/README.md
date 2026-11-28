@@ -1,0 +1,33 @@
+# VERITY MIND skill scripts
+
+Deterministic checks the `/verity` skill runs instead of reasoning, so results
+are reproducible and provable (PRD extension §7).
+
+Each script is self-contained ESM JavaScript - it runs directly with `node`,
+needs no build step, and prints a single JSON object to stdout. The exit code is
+`0` when the check passes and non-zero when it does not.
+
+```sh
+node scripts/environment-detector.mjs
+node scripts/project-scanner.mjs
+node scripts/change-detector.mjs
+node scripts/knowledge-validator.mjs
+node scripts/git-safety-checker.mjs
+node scripts/verification-runner.mjs "npm test"
+node scripts/completion-checker.mjs ./evidence.json
+```
+
+Run a script from the project root. `verification-runner` and `completion-checker`
+take an argument (the command to run, or the evidence JSON path).
+
+| Script | Does |
+| --- | --- |
+| `environment-detector` | Node version, package manager, tools on PATH. |
+| `project-scanner` | Top-level layout, languages, framework, file count. |
+| `change-detector` | What changed since the last init/update (git). |
+| `knowledge-validator` | `.engineering/config` documents carry version + known status. |
+| `verification-runner` | Run a check, capture the actual exit code and output. |
+| `git-safety-checker` | Staged changes and merge conflicts before a write. |
+| `completion-checker` | Refuse `COMPLETE` unless every acceptance criterion has verified evidence. |
+
+A script that cannot run reports `BLOCKED` or `UNVERIFIED`, never a pass.

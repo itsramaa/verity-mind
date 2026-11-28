@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Agent configuration management: an internal model rendered per-adapter
+  (Cursor `.mdc` + `.cursorignore`, generic `AGENTS.md`, OpenCode `.ignore`),
+  with `auto` / `manual` / `off` management modes, safe merge of shared files,
+  and a pre-write diff.
+- `verity-mind init` with `--full` / `--compact` depth and `--mode` selection.
+- Skill `scripts/`: seven self-contained, node-runnable checks (environment,
+  scanner, change detection, knowledge validation, verification runner,
+  git safety, completion checker).
+- Shared `core/shared` process runner + output used by the CLI and probes.
+
+### Changed
+
+- Skill renamed from `eng` to `verity-mind`; the command prefix is now
+  `/verity` instead of `/eng`.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
@@ -25,5 +42,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`~/.verity-mind/runtime.db`), with `checkpoint` and `task list|show|start`
   commands - no native dependency, so the same install works cross-platform.
 - Generated JSON Schemas shipped in `assets/schemas`.
-- `/eng` skill payload: `SKILL.md`, on-demand references, rules, hook template.
+- `/verity` skill payload: `SKILL.md`, on-demand references, rules, hook template.
 - `templates/.engineering` project intelligence scaffold with `UNKNOWN` placeholders.

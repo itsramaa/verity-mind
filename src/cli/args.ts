@@ -28,6 +28,10 @@ export interface CliOptions {
   owner?: string;
   objective?: string;
   note?: string;
+  /** Init pipeline flags. */
+  full: boolean;
+  compact: boolean;
+  mode?: string;
 }
 
 type BoolSpec = { type: 'boolean'; short?: string };
@@ -52,6 +56,10 @@ const OPTION_SPECS: Record<string, BoolSpec | StringSpec> = {
   owner: { type: 'string' },
   objective: { type: 'string' },
   note: { type: 'string' },
+  // Init pipeline flags
+  full: { type: 'boolean' },
+  compact: { type: 'boolean' },
+  mode: { type: 'string' },
 };
 
 export interface ParsedCli {
@@ -77,6 +85,11 @@ export function parseCliArgs(argv: string[]): ParsedCli {
     );
   }
 
+  const bothDepths = Boolean(values.full) && Boolean(values.compact);
+  if (bothDepths) {
+    throw new UsageError('--full and --compact are mutually exclusive.', 'Pick one, or neither for compact (the default).');
+  }
+
   const scope = values.global ? 'global' : values.project ? 'project' : undefined;
 
   return {
@@ -99,6 +112,9 @@ export function parseCliArgs(argv: string[]): ParsedCli {
       owner: typeof values.owner === 'string' ? values.owner : undefined,
       objective: typeof values.objective === 'string' ? values.objective : undefined,
       note: typeof values.note === 'string' ? values.note : undefined,
+      full: Boolean(values.full),
+      compact: Boolean(values.compact),
+      mode: typeof values.mode === 'string' ? values.mode : undefined,
     },
   };
 }

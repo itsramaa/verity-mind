@@ -16,5 +16,5 @@ export interface DiscoveryEngine {
 }
 
 export function createDiscoveryEngine(): DiscoveryEngine {
-  throw new NotImplementedError('Codebase discovery for `/eng init`', 'v0.2');
+  throw new NotImplementedError('Codebase discovery for `/verity init`', 'v0.2');
 }

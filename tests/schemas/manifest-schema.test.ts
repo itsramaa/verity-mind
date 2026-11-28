@@ -12,8 +12,8 @@ function sampleManifest(): Manifest {
   const manifest = emptyManifest(ctx, 'global', [{ id: 'cursor', detected: true, supported: true, evidence: [] }]);
   manifest.managed_files = [
     {
-      path: '/home/.cursor/skills/eng/SKILL.md',
-      component: 'skill:eng',
+      path: '/home/.cursor/skills/verity-mind/SKILL.md',
+      component: 'skill:verity-mind',
       adapter: 'cursor',
       sha256: 'a'.repeat(64),
       installed_at: '2026-11-28T00:00:00Z',
@@ -46,8 +46,8 @@ describe('manifest schema', () => {
     const bad = sampleManifest();
     bad.managed_files = [
       {
-        path: '/home/.cursor/skills/eng/SKILL.md',
-        component: 'skill:eng',
+        path: '/home/.cursor/skills/verity-mind/SKILL.md',
+        component: 'skill:verity-mind',
         adapter: 'cursor',
         sha256: 'short',
         installed_at: '2026-11-28T00:00:00Z',

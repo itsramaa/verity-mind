@@ -95,6 +95,26 @@
           "product_version": {
             "type": "string",
             "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "skill",
+              "rule",
+              "template",
+              "hook",
+              "instructions",
+              "ignore",
+              "config"
+            ]
+          },
+          "ownership": {
+            "type": "string",
+            "enum": [
+              "verity-mind",
+              "shared",
+              "user"
+            ]
           }
         },
         "required": [
@@ -137,6 +157,26 @@
           "product_version": {
             "type": "string",
             "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "skill",
+              "rule",
+              "template",
+              "hook",
+              "instructions",
+              "ignore",
+              "config"
+            ]
+          },
+          "ownership": {
+            "type": "string",
+            "enum": [
+              "verity-mind",
+              "shared",
+              "user"
+            ]
           }
         },
         "required": [

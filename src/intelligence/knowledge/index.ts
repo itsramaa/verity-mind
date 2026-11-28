@@ -2,7 +2,7 @@ import { NotImplementedError } from '../../core/errors.js';
 
 /**
  * Knowledge storage (PRD §8). The YAML-and-Markdown layout under `.engineering/`
- * that `/eng init` and `/eng update` read and write.
+ * that `/verity init` and `/verity update` read and write.
  *
  * The storage layer - where files are loaded, how confidence is propagated, and
  * how confirmed decisions are preserved across an update - ships in v0.2. This

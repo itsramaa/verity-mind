@@ -1,6 +1,6 @@
 # Think detail
 
-`/eng think` is reasoning without committing. It is how a decision gets made
+`/verity think` is reasoning without committing. It is how a decision gets made
 deliberately and the choice stays visible.
 
 Modes:

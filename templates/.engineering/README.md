@@ -17,7 +17,7 @@ Layout:
 - `testing/` - strategy and environments.
 - `decisions/` - one file per architecture decision record.
 - `knowledge/` - notes, lessons, conventions.
-- `state/` - machine state written by `/eng init` and `/eng update`.
+- `state/` - machine state written by `/verity init` and `/verity update`.
 
 Do not commit files under `state/` that contain live runtime data; keep
 committed knowledge in `config/`, `domains/`, and `contracts/`.

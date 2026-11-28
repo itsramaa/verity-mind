@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { runCommand } from '../../core/shared/process-runner.js';
 import type { InstallContext } from '../../core/context.js';
 
 /**
@@ -48,16 +48,11 @@ export function detectGraphify(ctx: InstallContext): GraphifyDetection {
 type CliProbe = { found: boolean; version?: string };
 
 function probeCli(_ctx: InstallContext): CliProbe {
-  const result = spawnSync(CLI_COMMAND, ['--version'], {
-    timeout: 3000,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  if (result.error) {
-    const code = (result.error as NodeJS.ErrnoException).code;
-    if (code === 'ENOENT') return { found: false };
+  const result = runCommand(CLI_COMMAND, ['--version'], { timeoutMs: 3000 });
+  if (!result.ok) {
+    // Not on PATH (or not executable): absent.
     return { found: false };
   }
-  const version = `${result.stdout ?? ''}`.trim().split('\n')[0]?.trim();
+  const version = result.stdout.trim().split('\n')[0]?.trim();
   return { found: true, version: version && version.length > 0 ? version : undefined };
 }

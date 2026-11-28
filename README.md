@@ -31,6 +31,7 @@ manifest so `uninstall` only ever removes what it installed.
 | --- | --- |
 | `install` | Put VERITY MIND into an agent environment. Refused where one already exists. |
 | `update` | Reconcile an existing install with a newer package. Preserves your edits. |
+| `init` | Generate the agent's configuration from the internal model (`--full` / `--compact`, `--mode auto|manual|off`). |
 | `uninstall` | Remove files this install wrote. Modified files are kept. |
 | `status` | Show what is installed in a scope, and whether it still holds. |
 | `doctor` | Diagnose the machine; exits non-zero when something blocks trust. |
@@ -45,12 +46,37 @@ Common flags:
 --force             -y, --yes           --no-backup
 --agent <id>        --json             -v, --verbose
 --with-hooks        --task-id <id>     --state <s>
--h, --help          -V, --version
+--full / --compact  --mode <m>         -h, --help / -V, --version
 ```
 
 `--with-hooks` merges the checkpoint hook entries into the agent's hooks file
 (never overwriting it, backing it up first, and recording what was added so
 `uninstall` strips exactly that). See `docs/decisions.md`.
+
+## Agent configuration
+
+`init` renders the single internal model into each agent's native files -
+Cursor gets `.mdc` rules and a `.cursorignore`, a generic agent gets an
+`AGENTS.md` - through per-adapter renderers, so no agent's layout is copied onto
+another. A management mode controls how aggressively it writes:
+
+| Mode | Behaviour |
+| --- | --- |
+| `manual` (default) | Shows a diff and asks before writing. |
+| `auto` | Applies safe changes; destructive ones still need approval. |
+| `off` | Reads the environment but never modifies it. |
+
+`--full` runs the whole init pipeline (detect, inspect existing config, build,
+render, apply, validate); `--compact` runs only the mandatory stages. User
+content in shared files is always preserved and backed up before a merge.
+
+## Skill scripts
+
+Each skill ships executable checks in `scripts/` (run with `node`, each prints
+JSON and a clear exit code): environment-detector, project-scanner,
+change-detector, knowledge-validator, verification-runner, git-safety-checker,
+completion-checker. The AI makes the engineering decision; the scripts perform
+the deterministic work whose result must be reproducible.
 
 ## Task and checkpoint runtime
 
@@ -69,11 +95,13 @@ verity-mind task show refresh-rotation
 ## What it puts on disk
 
 ```
-<agent>/skills/eng/          SKILL.md + on-demand references/
-<agent>/rules/verity-core.*  short always-apply rules
-<agent>/rules/verity-verification.*
+<agent>/skills/verity-mind/  SKILL.md + references/ + scripts/
+<agent>/.cursor/rules/*.mdc  cursor rules (from init), native .mdc
+<agent>/.cursorignore        ignore patterns managed by init
+<agent>/AGENTS.md            generic instructions (upserted, user kept)
 ~/.verity-mind/manifest.json  ownership manifest
 ~/.verity-mind/backups/       timestamped copies of anything overwritten
+~/.verity-mind/runtime.db     SQLite task + checkpoint store
 ```
 
 For a project install, `.engineering/` is seeded once (templates under
@@ -99,14 +127,16 @@ node bin/verity-mind.mjs doctor
 
 ```
 bin/          the npm bin shim
-src/cli       argument parsing and command entry points
-src/core      install/uninstall planning, manifest, backup, atomic fs, JSON merge
-src/adapters  per-agent path + detection logic (cursor, opencode, generic)
+src/cli       argument parsing and command entry points (incl. init, checkpoint, task)
+src/core      install/uninstall planning, manifest, backup, atomic fs, JSON merge, schemas
+src/core/shared  shared process runner + output used by the CLI and probes
+src/configuration  internal model, renderers, merge/diff/ownership/validator, manager
+src/adapters  per-agent detection + native configuration renderers (cursor, opencode, generic)
 src/integrations  graphify / skills / mcp discovery
-src/intelligence, src/runtime  v0.2+ skeletons (declared, not yet implemented)
-assets/       the payload: skill, rules, hooks template, generated schemas
+src/intelligence, src/runtime  intelligence + SQLite task/checkpoint store
+assets/       the payload: /verity skill (SKILL.md, references, scripts), rules, hooks, schemas
 templates/    the .engineering/ project intelligence scaffold
-tests/        unit, installer, schema, and lifecycle tests
+tests/        unit, installer, configuration, init, script, and lifecycle tests
 ```
 
 ## License

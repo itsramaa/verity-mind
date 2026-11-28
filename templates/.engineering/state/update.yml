@@ -1,6 +1,6 @@
 version: 1
 status: unknown
-# Written by /eng update. Records the last incremental refresh.
+# Written by /verity update. Records the last incremental refresh.
 lastUpdate: null
 changed: []
 stale: []

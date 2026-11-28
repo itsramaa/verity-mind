@@ -1,5 +1,6 @@
 import type { Writable } from 'node:stream';
 import type { InstallContext, Logger } from '../core/context.js';
+import { serialize } from '../core/shared/output.js';
 
 /**
  * All human output goes through here, and every line respects two switches:
@@ -116,5 +117,5 @@ export function shorten(target: string, home?: string): string {
  * `jq`.
  */
 export function emitJson(target: OutputTarget, document: unknown): void {
-  void target.out.write(`${JSON.stringify(document, null, 2)}\n`);
+  void target.out.write(serialize(document));
 }

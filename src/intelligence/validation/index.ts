@@ -9,7 +9,7 @@ import { EngineeringConfigSchema } from '../../core/schema.js';
  * The shipped project templates are checked on every `doctor` run, so a broken
  * template is caught on the release machine before it is ever copied into a
  * user's project - and because these files must survive a round-trip through
- * `/eng update`, they are parsed by a YAML library that preserves comments
+ * `/verity update`, they are parsed by a YAML library that preserves comments
  * rather than one that does not.
  */
 

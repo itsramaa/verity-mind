@@ -1,6 +1,6 @@
 # Critic detail
 
-`/eng critic` evaluates a requirement, design, or piece of code across:
+`/verity critic` evaluates a requirement, design, or piece of code across:
 requirements, architecture, business logic, database, API contracts,
 implementation, security, performance, reliability, consistency, completeness,
 and test quality.

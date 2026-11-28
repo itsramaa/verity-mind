@@ -31,10 +31,10 @@ export interface ProjectIntelligence {
 
 /** Build the initial intelligence tree for a codebase. */
 export async function initIntelligence(): Promise<ProjectIntelligence> {
-  throw new NotImplementedError('`/eng init` - building project intelligence', 'v0.2');
+  throw new NotImplementedError('`/verity init` - building project intelligence', 'v0.2');
 }
 
 /** Incrementally refresh intelligence after a codebase change. */
 export async function updateIntelligence(): Promise<ProjectIntelligence> {
-  throw new NotImplementedError('`/eng update` - incremental project intelligence', 'v0.2');
+  throw new NotImplementedError('`/verity update` - incremental project intelligence', 'v0.2');
 }

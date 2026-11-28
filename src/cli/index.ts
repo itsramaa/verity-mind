@@ -12,6 +12,7 @@ import { statusCommand, type StatusResult } from './commands/status.js';
 import { doctorCommand, type DoctorResult } from './commands/doctor.js';
 import { checkpointCommand, type CheckpointResult } from './commands/checkpoint.js';
 import { taskCommand, type TaskResult } from './commands/task.js';
+import { initCommand, type InitResult } from './commands/init.js';
 import { readTextIfExists } from '../core/fs-atomic.js';
 
 const target: OutputTarget = { out: process.stdout, err: process.stderr };
@@ -102,7 +103,8 @@ type AnyCommandResult =
   | StatusResult
   | DoctorResult
   | CheckpointResult
-  | TaskResult;
+  | TaskResult
+  | InitResult;
 
 async function dispatch(
   ctx: InstallContext,
@@ -134,10 +136,12 @@ async function dispatch(
         owner: options.owner,
         objective: options.objective,
       });
+    case 'init':
+      return initCommand(ctx, { full: options.full, mode: options.mode });
     default:
       throw new UsageError(
         `Unknown command: ${command}`,
-        'Available: install, update, uninstall, status, doctor, checkpoint, task.',
+        'Available: install, update, uninstall, status, doctor, checkpoint, task, init.',
       );
   }
 }
@@ -231,6 +235,18 @@ function printHuman(ctx: InstallContext, result: AnyCommandResult): void {
       log.info(`Task "${result.sub}" recorded.`);
       break;
     }
+    case 'init': {
+      log.info(
+        `init (${result.depth}, mode "${result.mode}"${ctx.dryRun ? ', dry run' : ''}) for ${result.adapters.join(', ')}.`,
+      );
+      for (const proposal of result.proposals) {
+        const marker = proposal.willApply ? '+' : '=';
+        log.info(`  ${marker} ${proposal.action.padEnd(8)} ${proposal.path} [${proposal.ownership}] ${proposal.diffSummary}`);
+      }
+      log.info(`  ${result.applied} applied, ${result.kept} kept.`);
+      for (const message of result.messages) log.info(`  ${message}`);
+      break;
+    }
     default:
       log.info(JSON.stringify(result, null, 2));
   }
@@ -274,6 +290,7 @@ function printHelp(_ctx: InstallContext, version: string): void {
     '  doctor       Diagnose a machine; exits non-zero when something blocks trust',
     '  checkpoint   Record a task checkpoint in the runtime store (used by hooks)',
     '  task         Manage task records: list, show <id>, start <id>',
+    '  init         Generate agent config from the internal model (full|compact, auto|manual|off)',
     '  version      Print the package version',
     '  help         Show this help',
     '',
@@ -292,6 +309,9 @@ function printHelp(_ctx: InstallContext, version: string): void {
     '      --owner <o>    Task owner',
     '      --objective <text>  Task objective',
     '      --note <text>  Checkpoint note',
+    '      --full         init: run every pipeline stage',
+    '      --compact      init: run mandatory stages only (default)',
+    '      --mode <m>     init management mode: auto | manual | off',
     '  -v, --verbose      Show debug lines',
     '  -h, --help         This help',
     '  -V, --version      The version',

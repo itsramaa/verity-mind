@@ -26,15 +26,15 @@ export type ComponentLayout = 'tree' | 'file';
 export interface Component {
   id: string;
   kind: ComponentKind;
-  /** Path under the package root, e.g. `assets/skills/eng`. */
+  /** Path under the package root, e.g. `assets/skills/verity-mind`. */
   source: string;
   layout: ComponentLayout;
   /** Name of the installed entry inside the adapter's target directory. */
   installName: string;
   /**
    * `true` when the component becomes a named child of the target directory
-   * (`skills/eng/...`); `false` when it fills the target directory itself, which
-   * is how the intelligence scaffold lands exactly on `.engineering`.
+   * (`skills/verity-mind/...`); `false` when it fills the target directory
+   * itself, which is how the intelligence scaffold lands exactly on `.engineering`.
    */
   nests: boolean;
   ownership: ComponentOwnership;
@@ -45,15 +45,15 @@ export interface Component {
 
 export const COMPONENTS: readonly Component[] = [
   {
-    id: 'skill:eng',
+    id: 'skill:verity-mind',
     kind: 'skill',
-    source: 'assets/skills/eng',
+    source: 'assets/skills/verity-mind',
     layout: 'tree',
-    installName: 'eng',
+    installName: 'verity-mind',
     nests: true,
     ownership: 'owned',
     enabledByDefault: true,
-    description: 'The /eng skill: workflow routing, risk levels, evidence and completion rules.',
+    description: 'The /verity skill: workflow routing, risk levels, evidence and completion rules.',
   },
   {
     id: 'rule:verity-core',

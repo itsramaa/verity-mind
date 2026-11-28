@@ -44,9 +44,10 @@ jobs:
           set -euo pipefail
           npm pack
           tar -tzf verity-mind-*.tgz > listing.txt
-          # Private paths must never ship. Compiled dist/ (including .d.ts
-          # declarations) is expected and correct, so it is not flagged.
-          leaked=$(grep -E "(^|/)(src|tests|scripts|docs)/|^\.github/|^tsconfig" listing.txt || true)
+          # npm prefixes every entry with `package/`. Private material must not
+          # appear at that root. (The shipped `assets/.../scripts/*.mjs` are
+          # payload, not source, and are expected.)
+          leaked=$(grep -E "^package/(src|tests|scripts|docs|\.github)/|^package/tsconfig" listing.txt || true)
           if [ -n "$leaked" ]; then
             echo "Private paths leaked into the tarball:"; echo "$leaked"; exit 1
           fi

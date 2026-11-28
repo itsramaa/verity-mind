@@ -6,7 +6,7 @@ globs:
 
 # VERITY MIND core rules
 
-These constraints are always on. They are short on purpose; the /eng skill
+These constraints are always on. They are short on purpose; the /verity skill
 carries the detail.
 
 - Understand the existing code and its contracts before changing it.

@@ -19,7 +19,7 @@ describe('uninstall', () => {
     const ctx = makeContext(env);
     await installCommand(ctx);
 
-    const skill = path.join(env.home, '.cursor', 'skills', 'eng', 'SKILL.md');
+    const skill = path.join(env.home, '.cursor', 'skills', 'verity-mind', 'SKILL.md');
     const rule = path.join(env.home, '.cursor', 'rules', 'verity-core.mdc');
     const originalRule = readFileSync(rule, 'utf8');
 

@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+/**
+ * project-scanner - a fast, read-only snapshot of the codebase: top-level
+ * layout, likely languages and frameworks, and rough file counts.
+ *
+ * Exits 0 on success. Output is deterministic enough to diff between init runs.
+ */
+import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+
+function topLevel() {
+  try {
+    return readdirSync(ROOT, { withFileTypes: true })
+      .filter((entry) => !entry.name.startsWith('.git'))
+      .map((entry) => `${entry.isDirectory() ? 'd' : '-'} ${entry.name}`)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function languages() {
+  const markers = {
+    typescript: ['package.json'],
+    rust: ['Cargo.toml'],
+    go: ['go.mod'],
+    python: ['requirements.txt', 'pyproject.toml'],
+  };
+  const found = [];
+  for (const [lang, files] of Object.entries(markers)) {
+    if (files.some((file) => existsSync(path.join(ROOT, file)))) found.push(lang);
+  }
+  return found;
+}
+
+function countFiles(dir, prefix = '') {
+  let count = 0;
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const entry of entries) {
+    if (entry.name === 'node_modules' || entry.name === '.git') continue;
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) count += countFiles(p, `${prefix}${entry.name}/`);
+    else count += 1;
+  }
+  return count;
+}
+
+const manifest = readJson(path.join(ROOT, 'package.json'));
+const result = {
+  script: 'project-scanner',
+  top_level: topLevel(),
+  languages: languages(),
+  package_name: manifest?.name ?? null,
+  framework: manifest?.dependencies?.next || manifest?.dependencies?.express || manifest?.dependencies?.fastify || null,
+  file_count: countFiles(ROOT),
+  ok: true,
+};
+process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+process.exit(result.ok ? 0 : 1);

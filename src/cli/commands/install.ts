@@ -1,9 +1,9 @@
 import { confirm, isCancel } from '@clack/prompts';
-import { AbortedError, NotImplementedError, VerityError } from '../../core/errors.js';
+import { AbortedError, VerityError } from '../../core/errors.js';
 import { detectAdapters, requireSelection } from '../../core/discovery.js';
 import { applyInstallPlan, buildInstallPlan } from '../../core/installer.js';
 import { emptyManifest, loadManifest, manifestFile } from '../../core/manifest.js';
-import { DEFAULT_COMPONENTS } from '../../core/registry.js';
+import { componentsFor } from '../../core/registry.js';
 import type { InstallContext } from '../../core/context.js';
 import type { PlannedOp } from '../../core/installer.js';
 
@@ -16,6 +16,8 @@ export interface InstallResult {
   counts: Record<string, number>;
   conflicts: PlannedOp[];
   written: number;
+  hooksMerged: number;
+  hookConflicts: number;
   backupId: string | null;
   messages: string[];
 }
@@ -37,15 +39,15 @@ export async function installCommand(ctx: InstallContext): Promise<InstallResult
     });
   }
 
-  const plan = await buildInstallPlan(ctx, adapters, null, DEFAULT_COMPONENTS);
+  const components = componentsFor(ctx.withHooks);
+  const plan = await buildInstallPlan(ctx, adapters, null, components);
   const messages: string[] = [];
 
-  if (ctx.withHooks) {
-    // PRD §15.3: a hooks.json must never be rewritten wholesale, and we refuse
-    // to guess at a host schema we have not verified. So the flag is accepted
-    // for forward compatibility and rejected until v0.5, rather than writing an
-    // unvalidated shared config.
-    throw new NotImplementedError('Agent hook installation', 'v0.5');
+  for (const conflict of plan.conflicts) {
+    messages.push(`Skipped ${shortenPath(conflict.target, ctx.home)}: ${conflict.reason}`);
+  }
+  for (const merge of plan.hookMerges) {
+    if (merge.conflict) messages.push(`Hook: ${merge.reason}`);
   }
 
   if (!ctx.dryRun && !ctx.assumeYes && ctx.interactive && plan.mutates) {
@@ -58,10 +60,6 @@ export async function installCommand(ctx: InstallContext): Promise<InstallResult
     if (proceed !== true) throw new AbortedError();
   }
 
-  for (const conflict of plan.conflicts) {
-    messages.push(`Skipped ${shortenPath(conflict.target, ctx.home)}: ${conflict.reason}`);
-  }
-
   if (ctx.dryRun) {
     return {
       command: 'install',
@@ -72,6 +70,8 @@ export async function installCommand(ctx: InstallContext): Promise<InstallResult
       counts: plan.counts,
       conflicts: plan.conflicts,
       written: 0,
+      hooksMerged: 0,
+      hookConflicts: plan.hookMerges.filter((merge) => merge.conflict).length,
       backupId: null,
       messages,
     };
@@ -89,6 +89,8 @@ export async function installCommand(ctx: InstallContext): Promise<InstallResult
     counts: plan.counts,
     conflicts: result.conflicts,
     written: result.written.length,
+    hooksMerged: result.hooksMerged.length,
+    hookConflicts: result.hookConflicts.length,
     backupId: result.backupId,
     messages,
   };

@@ -72,12 +72,7 @@ export async function runDoctor(
   add(await configCheck(ctx));
   add(await templateIntegrityCheck(ctx));
   add(graphifyCheck(ctx));
-  add({
-    id: 'hooks',
-    status: 'info',
-    detail:
-      'Agent hook installation is deferred to v0.5 until the host hooks.json schema is verified. --with-hooks is refused by design.',
-  });
+  add(hooksCheck(manifest));
 
   const failCount = checks.filter((check) => check.status === 'fail').length;
   return { checks, exitCode: failCount === 0 ? 0 : 1 };
@@ -203,6 +198,24 @@ function graphifyCheck(ctx: InstallContext): DoctorCheck {
     id: 'graphify',
     status: 'pass',
     detail: `Graphify detected via ${detection.via.join(' + ')}. It will be reused, not rebuilt.`,
+  };
+}
+
+/** Whether VERITY MIND's own hook entries are installed, and into which files. */
+function hooksCheck(manifest: Manifest | null): DoctorCheck {
+  if (manifest === null || manifest.hook_entries.length === 0) {
+    return {
+      id: 'hooks',
+      status: 'info',
+      detail:
+        'No hook entries installed. Re-run with --with-hooks to merge the checkpoint hook into the agent hooks file.',
+    };
+  }
+  const files = [...new Set(manifest.hook_entries.map((entry) => entry.file))];
+  return {
+    id: 'hooks',
+    status: 'pass',
+    detail: `${manifest.hook_entries.length} hook entry(ies) merged into ${files.length} file(s): ${files.join(', ')}`,
   };
 }
 

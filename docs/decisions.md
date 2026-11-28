@@ -45,21 +45,26 @@ Zod gives us types and runtime validation in the same definition. A build step
 projects it to JSON Schema, which is what non-Node tooling (agents, other CLI
 tools) validates against. CI enforces that the two never drift apart.
 
-### Agent hook installation is deferred to v0.5
+### Agent hooks install via merge, opt-in with `--with-hooks`
 
-`--with-hooks` is a reserved flag that is accepted and rejected, not silently
-ignored. The installer can already merge JSON without overwriting
-(`src/core/json-merge.ts`, unit-tested), but it does not ship a hook payload
-until the host `hooks.json` schema has been verified against a specific agent
-version. Writing an unverifiable entry into a shared config file would violate
-PRD §15.3 more than refusing to write would.
+The installer merges VERITY MIND's marked entries into the agent's hooks file;
+it never rewrites the file wholesale. Entries carry a marker key so `uninstall`
+strips exactly what was added. The merge machinery is unit-tested, and the merge
+is shown in the plan before it is written, with the file backed up first.
 
-### No SQLite yet
+Because the host `hooks.json` schema is not verified across agent versions, the
+shipped entry keeps a `note` telling the user to match the exact field names to
+their agent's documented hooks config before relying on it. It is off by default
+and requires `--with-hooks`.
 
-The runtime task registry is a v0.5 deliverable. The persistence strategy
-(§22 decision 3) is open. What is fixed in advance is the shape: a `store.ts`
-port in `src/runtime/` that a SQLite or file-backed implementation can fill in
-without touching the command layer.
+### Runtime state is local SQLite (`node:sqlite`)
+
+The task and checkpoint store lives in `~/.verity-mind/runtime.db`, opened with
+Node's built-in `node:sqlite` module. No native dependency, so the same package
+installs on Windows, macOS, and Linux. The decision to keep runtime state local
+(while committed knowledge goes under `.engineering/`) is the one the PRD lists
+as open; this is the direction v0.1 took.
+
 
 ## Open
 
@@ -67,7 +72,9 @@ without touching the command layer.
   project-only or global-only model is still a future simplification to evaluate.
 - **Graphify integration** (§22.2): detection is in place; CLI/MCP preference
   is recorded in the manifest and used by the discovery layer in v0.2.
-- **Runtime persistence** (§22.3): local SQLite, project-local YAML, or hybrid.
+- **Runtime persistence** (§22.3): decided for v0.1 - local SQLite via
+  `node:sqlite`. A hybrid (SQLite runtime + committed metadata) remains a
+  candidate once multi-agent task coordination lands.
 - **Agent priority** (§22.4): Cursor is first, OpenCode second. OpenCode
   detection is registered but not installable.
 - **Knowledge ownership** (§22.5): project intelligence is committed; runtime

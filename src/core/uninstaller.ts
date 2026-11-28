@@ -1,8 +1,9 @@
 import path from 'node:path';
 import { createBackup } from './backup.js';
 import type { InstallContext } from './context.js';
-import { removeEmptyDirsUpTo, removeFileIfExists } from './fs-atomic.js';
+import { readTextIfExists, removeEmptyDirsUpTo, removeFileIfExists, writeFileAtomic } from './fs-atomic.js';
 import { sha256File } from './hash.js';
+import { stripMarked } from './json-merge.js';
 import { manifestFile, type ManagedFile, type Manifest } from './manifest.js';
 
 /**
@@ -30,6 +31,8 @@ export interface UninstallPlan {
   ops: UninstallOp[];
   counts: Record<UninstallAction, number>;
   backupTargets: string[];
+  /** Hooks files whose VERITY MIND entries will be stripped. */
+  hookStrips: Array<{ file: string; ids: string[] }>;
   includesSeeds: boolean;
   mutates: boolean;
 }
@@ -38,6 +41,8 @@ export type UninstallResult = {
   removed: string[];
   kept: UninstallOp[];
   missing: UninstallOp[];
+  /** Hooks files that had entries removed. */
+  hooksStripped: string[];
   backupId: string | null;
   backupRoot: string | null;
   prunedDirs: string[];
@@ -104,12 +109,31 @@ export async function buildUninstallPlan(
   const counts = zeroCounts();
   for (const op of ops) counts[op.action] += 1;
 
+  // Group the recorded hook entries by file; only strip ids this install wrote.
+  const byFile = new Map<string, Set<string>>();
+  for (const entry of manifest.hook_entries) {
+    const ids = byFile.get(entry.file) ?? new Set<string>();
+    ids.add(entry.id);
+    byFile.set(entry.file, ids);
+  }
+  const hookStrips = [...byFile.entries()]
+    .filter(([, ids]) => ids.size > 0)
+    .map(([file, ids]) => ({ file, ids: [...ids].sort() }));
+
+  const backupTargets = [
+    ...new Set([
+      ...ops.filter((op) => op.action === 'remove').map((op) => op.path),
+      ...hookStrips.map((strip) => strip.file),
+    ]),
+  ].sort();
+
   return {
     ops,
     counts,
-    backupTargets: ops.filter((op) => op.action === 'remove').map((op) => op.path).sort(),
+    backupTargets,
+    hookStrips,
     includesSeeds: includeSeeds,
-    mutates: ops.some((op) => op.action === 'remove'),
+    mutates: ops.some((op) => op.action === 'remove') || hookStrips.length > 0,
   };
 }
 
@@ -121,6 +145,7 @@ export async function applyUninstallPlan(
 
   const removed: string[] = [];
   const prunedDirs = new Set<string>();
+  const hooksStripped: string[] = [];
 
   for (const op of plan.ops) {
     if (op.action !== 'remove') continue;
@@ -130,6 +155,23 @@ export async function applyUninstallPlan(
     }
     for (const dir of await removeEmptyDirsUpTo(path.dirname(op.path), ctx.projectRoot)) {
       prunedDirs.add(dir);
+    }
+  }
+
+  // Strip only VERITY MIND's own hook entries; leave anything the user added.
+  for (const strip of plan.hookStrips) {
+    const text = await readTextIfExists(strip.file);
+    if (text === null) continue;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      continue; // not a JSON document we can safely edit; leave it alone
+    }
+    const { value, removed: dropped } = stripMarked(parsed);
+    if (dropped.length > 0) {
+      await writeFileAtomic(strip.file, `${JSON.stringify(value, null, 2)}\n`);
+      hooksStripped.push(strip.file);
     }
   }
 
@@ -148,6 +190,7 @@ export async function applyUninstallPlan(
     removed,
     kept: plan.ops.filter((op) => op.action === 'keep'),
     missing: plan.ops.filter((op) => op.action === 'missing'),
+    hooksStripped,
     backupId: backup?.id ?? null,
     backupRoot: backup?.root ?? null,
     prunedDirs: [...prunedDirs].sort(),

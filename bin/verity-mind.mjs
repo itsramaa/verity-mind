@@ -7,7 +7,15 @@
  * is resolved from this file, not from `process.cwd()`, so the CLI works no
  * matter where the user runs it from.
  */
-import { fileURLToPath } from 'node:url';
+
+// node:sqlite is experimental on every Node that ships it; the runtime store
+// relies on it, so silence just that one notice instead of hiding real
+// problems. Other warnings still surface.
+process.removeAllListeners('warning');
+process.on('warning', (warning) => {
+  if (warning.name === 'ExperimentalWarning') return;
+  process.stderr.write(`${warning.name}: ${warning.message}\n`);
+});
 
 const entry = new URL('../dist/cli/index.js', import.meta.url).href;
 

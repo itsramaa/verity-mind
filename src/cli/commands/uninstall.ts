@@ -3,6 +3,7 @@ import { AbortedError, VerityError } from '../../core/errors.js';
 import { applyUninstallPlan, buildUninstallPlan } from '../../core/uninstaller.js';
 import { loadManifest, manifestFile } from '../../core/manifest.js';
 import type { InstallContext } from '../../core/context.js';
+import { shortenPath } from './install.js';
 
 export interface UninstallResult {
   command: 'uninstall';
@@ -12,6 +13,7 @@ export interface UninstallResult {
   removed: number;
   kept: Array<{ path: string; reason: string }>;
   missing: number;
+  hooksStripped: number;
   backupId: string | null;
   manifestRemoved: boolean;
   messages: string[];
@@ -60,6 +62,7 @@ export async function uninstallCommand(ctx: InstallContext): Promise<UninstallRe
       removed: 0,
       kept: plan.ops.filter((op) => op.action === 'keep').map((op) => ({ path: op.path, reason: op.reason })),
       missing: plan.counts.missing,
+      hooksStripped: plan.hookStrips.length,
       backupId: null,
       manifestRemoved: false,
       messages,
@@ -67,6 +70,9 @@ export async function uninstallCommand(ctx: InstallContext): Promise<UninstallRe
   }
 
   const result = await applyUninstallPlan(ctx, plan);
+  if (result.hooksStripped.length > 0) {
+    for (const file of result.hooksStripped) messages.push(`Removed VERITY MIND hook entries from ${shortenPath(file, ctx.home)}.`);
+  }
   return {
     command: 'uninstall',
     exitCode: 0,
@@ -75,6 +81,7 @@ export async function uninstallCommand(ctx: InstallContext): Promise<UninstallRe
     removed: result.removed.length,
     kept: result.kept.map((op) => ({ path: op.path, reason: op.reason })),
     missing: result.missing.length,
+    hooksStripped: result.hooksStripped.length,
     backupId: result.backupId,
     manifestRemoved: result.manifestRemoved,
     messages,

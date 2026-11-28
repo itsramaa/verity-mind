@@ -34,6 +34,8 @@ manifest so `uninstall` only ever removes what it installed.
 | `uninstall` | Remove files this install wrote. Modified files are kept. |
 | `status` | Show what is installed in a scope, and whether it still holds. |
 | `doctor` | Diagnose the machine; exits non-zero when something blocks trust. |
+| `checkpoint` | Record a task checkpoint in the SQLite runtime store (invoked by the hook). |
+| `task` | Manage task records: `list`, `show <id>`, `start <id>`. |
 | `version` | Print the package version. |
 
 Common flags:
@@ -42,12 +44,27 @@ Common flags:
 -g, --global        -p, --project      --dry-run
 --force             -y, --yes           --no-backup
 --agent <id>        --json             -v, --verbose
+--with-hooks        --task-id <id>     --state <s>
 -h, --help          -V, --version
 ```
 
-`--with-hooks` is reserved. Hook installation is deferred to v0.5 until the
-host `hooks.json` schema is verified against a specific agent version; see
-`docs/decisions.md`.
+`--with-hooks` merges the checkpoint hook entries into the agent's hooks file
+(never overwriting it, backing it up first, and recording what was added so
+`uninstall` strips exactly that). See `docs/decisions.md`.
+
+## Task and checkpoint runtime
+
+Task state lives in a local SQLite database at `~/.verity-mind/runtime.db`
+(built-in `node:sqlite`, no native dependency). The agent's "before context
+compaction" hook calls `verity-mind checkpoint` to persist the current task, so
+an interrupted task can be resumed from disk rather than a lost conversation.
+
+```sh
+verity-mind checkpoint --task-id refresh-rotation --state IN_PROGRESS
+verity-mind task list
+verity-mind task show refresh-rotation
+```
+
 
 ## What it puts on disk
 

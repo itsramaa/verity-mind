@@ -98,13 +98,24 @@ export const COMPONENTS: readonly Component[] = [
     ownership: 'owned',
     enabledByDefault: false,
     description:
-      'Checkpoint hook entries, merged into an existing agent hooks file. Off by default, and deferred to v0.5 - see docs/decisions.md.',
+      'Checkpoint hook entries, merged into the agent hooks file (never overwritten, only appended). Off by default; opt in with --with-hooks.',
   },
 ];
 
 export const DEFAULT_COMPONENTS: readonly Component[] = COMPONENTS.filter(
   (component) => component.enabledByDefault,
 );
+
+/**
+ * The component set for a single invocation.
+ *
+ * Hooks are opt-in: they edit a shared agent config file, so they only take
+ * effect when the user passes `--with-hooks`, and then only the merge-safe
+ * entries are added - never a wholesale rewrite.
+ */
+export function componentsFor(withHooks: boolean): readonly Component[] {
+  return COMPONENTS.filter((component) => component.enabledByDefault || (withHooks && component.kind === 'hook'));
+}
 
 export function findComponent(id: string): Component | undefined {
   return COMPONENTS.find((component) => component.id === id);

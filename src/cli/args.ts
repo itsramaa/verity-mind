@@ -22,6 +22,12 @@ export interface CliOptions {
   verbose: boolean;
   help: boolean;
   version: boolean;
+  /** Task-lifecycle flags (checkpoint / task commands). */
+  taskId: string;
+  state?: string;
+  owner?: string;
+  objective?: string;
+  note?: string;
 }
 
 type BoolSpec = { type: 'boolean'; short?: string };
@@ -40,6 +46,12 @@ const OPTION_SPECS: Record<string, BoolSpec | StringSpec> = {
   verbose: { type: 'boolean', short: 'v' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'V' },
+  // Runtime / task-lifecycle flags
+  'task-id': { type: 'string' },
+  state: { type: 'string' },
+  owner: { type: 'string' },
+  objective: { type: 'string' },
+  note: { type: 'string' },
 };
 
 export interface ParsedCli {
@@ -82,6 +94,11 @@ export function parseCliArgs(argv: string[]): ParsedCli {
       verbose: Boolean(values.verbose),
       help: Boolean(values.help),
       version: Boolean(values.version),
+      taskId: typeof values['task-id'] === 'string' ? values['task-id'] : 'default',
+      state: typeof values.state === 'string' ? values.state : undefined,
+      owner: typeof values.owner === 'string' ? values.owner : undefined,
+      objective: typeof values.objective === 'string' ? values.objective : undefined,
+      note: typeof values.note === 'string' ? values.note : undefined,
     },
   };
 }

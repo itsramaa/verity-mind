@@ -1,10 +1,10 @@
 import { confirm, isCancel } from '@clack/prompts';
-import { AbortedError, NotImplementedError, VerityError } from '../../core/errors.js';
+import { AbortedError, VerityError } from '../../core/errors.js';
 import { detectAdapters, requireSelection } from '../../core/discovery.js';
 import { applyInstallPlan, buildInstallPlan } from '../../core/installer.js';
 import { loadManifest, manifestFile } from '../../core/manifest.js';
 import { migrateManifest } from '../../core/migration.js';
-import { DEFAULT_COMPONENTS } from '../../core/registry.js';
+import { componentsFor } from '../../core/registry.js';
 import type { InstallContext } from '../../core/context.js';
 import type { PlannedOp } from '../../core/installer.js';
 import { shortenPath } from './install.js';
@@ -18,6 +18,8 @@ export interface UpdateResult {
   counts: Record<string, number>;
   conflicts: PlannedOp[];
   written: number;
+  hooksMerged: number;
+  hookConflicts: number;
   backupId: string | null;
   /** How many manifest schema migrations were applied. */
   schemaMigrated: number;
@@ -47,15 +49,15 @@ export async function updateCommand(ctx: InstallContext): Promise<UpdateResult> 
   const report = await detectAdapters(ctx);
   const adapters = requireSelection(report, 'update');
 
-  if (ctx.withHooks) {
-    throw new NotImplementedError('Agent hook installation', 'v0.5');
-  }
-
-  const plan = await buildInstallPlan(ctx, adapters, migrated, DEFAULT_COMPONENTS);
+  const components = componentsFor(ctx.withHooks);
+  const plan = await buildInstallPlan(ctx, adapters, migrated, components);
   const messages: string[] = [];
 
   for (const conflict of plan.conflicts) {
     messages.push(`Skipped ${shortenPath(conflict.target, ctx.home)}: ${conflict.reason}`);
+  }
+  for (const merge of plan.hookMerges) {
+    if (merge.conflict) messages.push(`Hook: ${merge.reason}`);
   }
 
   if (!ctx.dryRun && !ctx.assumeYes && ctx.interactive && plan.mutates) {
@@ -78,6 +80,8 @@ export async function updateCommand(ctx: InstallContext): Promise<UpdateResult> 
       counts: plan.counts,
       conflicts: plan.conflicts,
       written: 0,
+      hooksMerged: 0,
+      hookConflicts: plan.hookMerges.filter((merge) => merge.conflict).length,
       backupId: null,
       schemaMigrated: applied.length,
       messages,
@@ -96,6 +100,8 @@ export async function updateCommand(ctx: InstallContext): Promise<UpdateResult> 
     counts: plan.counts,
     conflicts: result.conflicts,
     written: result.written.length,
+    hooksMerged: result.hooksMerged.length,
+    hookConflicts: result.hookConflicts.length,
     backupId: result.backupId,
     schemaMigrated: applied.length,
     messages,

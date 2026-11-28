@@ -39,16 +39,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Build the tarball and refuse to ship source
+      - name: Build the tarball and refuse to ship private paths
         run: |
           set -euo pipefail
           npm pack
           tar -tzf verity-mind-*.tgz > listing.txt
-          # The published package must not carry private source or test material.
-          if grep -E "(^|/)src/" listing.txt || grep -E "(^|/)tests/" listing.txt || grep -E "\.ts$" listing.txt > /dev/null; then
-            echo "tarball contains source or TypeScript files:"
-            grep -E "(^|/)(src|tests)/|\.ts$" listing.txt
-            exit 1
+          # Private paths must never ship. Compiled dist/ (including .d.ts
+          # declarations) is expected and correct, so it is not flagged.
+          leaked=$(grep -E "(^|/)(src|tests|scripts|docs)/|^\.github/|^tsconfig" listing.txt || true)
+          if [ -n "$leaked" ]; then
+            echo "Private paths leaked into the tarball:"; echo "$leaked"; exit 1
+          fi
+          # Raw TypeScript source must not ship. Declarations (.d.ts) are fine.
+          rawts=$(grep -E "\.ts$" listing.txt | grep -vE "\.d\.ts$" || true)
+          if [ -n "$rawts" ]; then
+            echo "Raw TypeScript shipped:"; echo "$rawts"; exit 1
           fi
           echo "tarball is clean:"
           sed 's/^/  /' listing.txt

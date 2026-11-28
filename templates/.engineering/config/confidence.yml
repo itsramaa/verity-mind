@@ -1,0 +1,7 @@
+version: 1
+status: unknown
+# How much the project's own sources can be trusted.
+# Raise to confirmed only with real evidence; keep unknown where unsure.
+sourceOfTruth: code
+docsMatchCode: false
+testCoverageKnown: false

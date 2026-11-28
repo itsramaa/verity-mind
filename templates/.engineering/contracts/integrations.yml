@@ -1,0 +1,9 @@
+version: 1
+status: unknown
+# Third-party and in-house integrations, with the reliability expectations
+# that matter (timeouts, retries, and what happens when one is down).
+integrations: []
+# Example:
+#   - name: payments
+#     provider: stripe
+#     failureMode: degrade

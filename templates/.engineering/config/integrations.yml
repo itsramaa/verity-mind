@@ -1,0 +1,7 @@
+version: 1
+status: unknown
+# External tools and code-intelligence providers this project relies on.
+# graphify:
+#   detected: false
+#   via: []
+# mcp: []

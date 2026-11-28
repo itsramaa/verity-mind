@@ -1,0 +1,9 @@
+version: 1
+status: unknown
+# Structured facts about the project itself. Fill with evidence; keep unknowns unknown.
+name: ""
+description: ""
+languages: []
+packages: []
+entrypoints: []
+defaultBranch: ""

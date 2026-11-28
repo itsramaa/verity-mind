@@ -1,0 +1,8 @@
+version: 1
+status: unknown
+# Skills discovered from the environment. Discovered, not copied.
+skills: []
+# Example:
+#   - id: code-review
+#     source: cursor-global
+#     path: "~/.cursor/skills/code-review/SKILL.md"

@@ -1,0 +1,22 @@
+# build output
+dist/
+*.tsbuildinfo
+
+# dependencies
+node_modules/
+
+# local scratch used by tests and manual runs
+.tmp/
+.verity-mind-local/
+*.verity-tmp-*
+
+# editor / os
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# logs
+*.log
+npm-debug.log*

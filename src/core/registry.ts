@@ -1,0 +1,155 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FilesystemError } from './errors.js';
+import { pathExists } from './fs-atomic.js';
+import type { InstallContext } from './context.js';
+
+/**
+ * The catalogue of things the installer can put on a machine.
+ *
+ * This is a code-level registry rather than a scanned directory because every
+ * component needs decisions attached that a filename cannot express: which
+ * agent target it belongs to, whether VERITY MIND keeps managing it or hands it
+ * over, and whether it is safe to enable by default.
+ */
+
+export type ComponentKind = 'skill' | 'rule' | 'template' | 'hook';
+
+export type ComponentOwnership =
+  /** VERITY MIND keeps this file in sync on `update`. */
+  | 'owned'
+  /** Created once if absent, then owned by the user; never overwritten. */
+  | 'seed';
+
+export type ComponentLayout = 'tree' | 'file';
+
+export interface Component {
+  id: string;
+  kind: ComponentKind;
+  /** Path under the package root, e.g. `assets/skills/eng`. */
+  source: string;
+  layout: ComponentLayout;
+  /** Name of the installed entry inside the adapter's target directory. */
+  installName: string;
+  /**
+   * `true` when the component becomes a named child of the target directory
+   * (`skills/eng/...`); `false` when it fills the target directory itself, which
+   * is how the intelligence scaffold lands exactly on `.engineering`.
+   */
+  nests: boolean;
+  ownership: ComponentOwnership;
+  /** On by default. Anything experimental is off and needs an explicit flag. */
+  enabledByDefault: boolean;
+  description: string;
+}
+
+export const COMPONENTS: readonly Component[] = [
+  {
+    id: 'skill:eng',
+    kind: 'skill',
+    source: 'assets/skills/eng',
+    layout: 'tree',
+    installName: 'eng',
+    nests: true,
+    ownership: 'owned',
+    enabledByDefault: true,
+    description: 'The /eng skill: workflow routing, risk levels, evidence and completion rules.',
+  },
+  {
+    id: 'rule:verity-core',
+    kind: 'rule',
+    source: 'assets/rules/verity-core.md',
+    layout: 'file',
+    installName: 'verity-core.md',
+    nests: true,
+    ownership: 'owned',
+    enabledByDefault: true,
+    description: 'Short always-apply rules: evidence, reuse, and honesty constraints.',
+  },
+  {
+    id: 'rule:verity-verification',
+    kind: 'rule',
+    source: 'assets/rules/verity-verification.md',
+    layout: 'file',
+    installName: 'verity-verification.md',
+    nests: true,
+    ownership: 'owned',
+    enabledByDefault: true,
+    description: 'Rule requiring a verification status before any completion claim.',
+  },
+  {
+    id: 'template:engineering',
+    kind: 'template',
+    source: 'templates/.engineering',
+    layout: 'tree',
+    installName: '.engineering',
+    nests: false,
+    ownership: 'seed',
+    enabledByDefault: true,
+    description: 'Project intelligence scaffold (.engineering), seeded once and then user-owned.',
+  },
+  {
+    id: 'hook:lifecycle',
+    kind: 'hook',
+    source: 'assets/hooks/lifecycle.patch.json',
+    layout: 'file',
+    installName: 'lifecycle.patch.json',
+    nests: true,
+    ownership: 'owned',
+    enabledByDefault: false,
+    description:
+      'Checkpoint hook entries, merged into an existing agent hooks file. Off by default, and deferred to v0.5 - see docs/decisions.md.',
+  },
+];
+
+export const DEFAULT_COMPONENTS: readonly Component[] = COMPONENTS.filter(
+  (component) => component.enabledByDefault,
+);
+
+export function findComponent(id: string): Component | undefined {
+  return COMPONENTS.find((component) => component.id === id);
+}
+
+/**
+ * Locate the installed package root from a module URL.
+ *
+ * Both `dist/core/registry.js` and `src/core/registry.ts` sit two levels below
+ * the package root, so the same expression works in development, in tests, and
+ * from an npm install - and it never depends on `process.cwd()`, which would
+ * break the moment the CLI is run from inside the user's own project.
+ */
+export function packageRootFromModule(moduleUrl: string = import.meta.url): string {
+  return path.resolve(fileURLToPath(new URL('.', moduleUrl)), '..', '..');
+}
+
+export function resolvePackageRoot(ctx: InstallContext): string {
+  return path.resolve(ctx.packageRoot);
+}
+
+export function componentSourcePath(ctx: InstallContext, component: Component): string {
+  return path.join(resolvePackageRoot(ctx), component.source);
+}
+
+export type AssetCheck = {
+  component: Component;
+  source: string;
+  present: boolean;
+};
+
+/** Verify every shipped component is actually on disk, as `doctor` does. */
+export async function verifyAssets(ctx: InstallContext): Promise<AssetCheck[]> {
+  const checks: AssetCheck[] = [];
+  for (const component of COMPONENTS) {
+    const source = componentSourcePath(ctx, component);
+    checks.push({ component, source, present: await pathExists(source) });
+  }
+  return checks;
+}
+
+export async function requireComponentSource(ctx: InstallContext, component: Component): Promise<string> {
+  const source = componentSourcePath(ctx, component);
+  if (await pathExists(source)) return source;
+  throw new FilesystemError(`Packaged component "${component.id}" is missing at ${source}.`, {
+    hint: 'The package installation looks incomplete. Reinstall verity-mind, then retry.',
+  });
+}

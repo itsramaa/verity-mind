@@ -1,0 +1,11 @@
+version: 1
+status: unknown
+# External API contracts this project exposes or consumes.
+# Fill in when discovered; leave unknown where not yet traced.
+exposed: []
+consumed: []
+# Example entry:
+#   - name: /v1/orders
+#     method: POST
+#     idempotency: required
+#     status: discovered

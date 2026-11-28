@@ -1,0 +1,15 @@
+{
+  "__status": "inert-template",
+  "__note": "Starting point for agent hook entries. Not installed by v0.1: the installer refuses --with-hooks until the host hooks.json schema is verified per agent version (deferred to v0.5). Review this shape against your agent's documented hook config before using it with a merge.",
+  "hooks": {
+    "stop": [
+      {
+        "__verityMind": true,
+        "id": "verity-mind-checkpoint",
+        "event": "stop",
+        "description": "Before context compaction, persist the current task checkpoint so an interrupted task can be resumed.",
+        "action": "checkpoint"
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+version: 1
+status: unknown
+# Environments a live test can safely run against.
+# A live test is only allowed in an environment marked safe.
+environments: []
+# Example:
+#   - name: test
+#     safe: true
+#     isolation: transaction

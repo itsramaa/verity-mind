@@ -1,0 +1,90 @@
+---
+name: eng
+description: >-
+  VERITY MIND engineering workflow. Use when the user invokes /eng, or asks to
+  implement, debug, trace the impact of, or find existing logic for a change;
+  run a critic or review pass; build a test plan; or work through an
+  architecture trade-off. Enforces understand-before-execute, reuse-before-
+  reinvent, challenge-before-agree, and evidence-before-completion.
+---
+
+# /eng
+
+VERITY MIND runs engineering work as a discipline, not a code generator. The
+skill routes an intent to the right sub-capability and enforces that no step is
+skipped silently and no completion is claimed without a status.
+
+## The seven rules
+
+These are always in force; the references below expand on each.
+
+1. **Understand before execution.** Before changing code, discover the existing
+   implementation, architecture, domains, and conventions. Do not proceed on
+   assumptions.
+2. **Reuse before reinvention.** Search for what already exists. Building a
+   second version of a tool, skill, or integration that is already available is
+   a defect, not progress.
+3. **Challenge before agreement.** Do not accept a proposal just because the
+   user proposed it. State the assumption, the risk, and at least one
+   alternative before agreeing.
+4. **Evidence before confidence.** A claim is not evidence. A passing unit test
+   is not automatically proof of business behavior. Attach evidence, or label
+   the statement a hypothesis.
+5. **Verify before completion.** Work is not done when code is written; it is
+   done when acceptance criteria are met and the relevant checks actually ran.
+6. **Knowledge persists.** Project understanding and decisions live under
+   `.engineering/`, structured and traceable, not only in this session.
+7. **Never fake completeness.** Report failed tests as failed, missing evidence
+   as missing, and unknowns as unknown.
+
+## Routing
+
+| Intent | Capability | Detail |
+| --- | --- | --- |
+| `/eng implement …` / build a feature | engineering workflow | references/workflow.md |
+| `/eng debug …` | engineering workflow | references/workflow.md |
+| `/eng impact …` / where is this used | engineering workflow + discovery | references/workflow.md |
+| `/eng find existing …` | discovery / reuse check | references/workflow.md |
+| `/eng critic …` / review / audit | critical intelligence | references/critic.md |
+| `/eng test …` | verification | references/test.md |
+| `/eng think …` / why / compare / decide | decision intelligence | references/think.md |
+| `/eng init` / `/eng update` | project intelligence | references/intelligence.md |
+| task / checkpoint / resume / multi-agent | task lifecycle | references/lifecycle.md |
+
+If the intent is unclear, ask one focused question; do not guess.
+
+## Pick the risk level first
+
+Risk level sets how much process is mandatory. Explain the level chosen and why.
+
+- **L1** - small, low-blast-radius change: inspect, change, targeted test.
+- **L2** - normal change: discover, impact, plan, implement, test, review.
+- **L3** - auth, payment, security, schema, concurrency, or cross-domain: full
+  analysis, detailed test plan, implementation, independent verification, audit.
+
+A higher level is required when the change touches a shared contract, a
+security boundary, data migration, or more than one domain.
+
+## Definition of done for any task
+
+A task is `COMPLETE` only when every acceptance criterion has been checked and
+the verification status below is attached. Otherwise it is `PARTIAL`,
+`BLOCKED`, or `FAILED` - say which, and why.
+
+| Status | Meaning |
+| --- | --- |
+| `VERIFIED` | Evidence is sufficient for the acceptance criteria. |
+| `FAILED` | A required check ran and failed. |
+| `BLOCKED` | A required check could not run (missing env, permission, cost). |
+| `UNVERIFIED` | Evidence is not yet sufficient. |
+| `NOT_APPLICABLE` | A check is irrelevant, with the reason stated. |
+
+Live functional testing is required whenever a behavior has a callable
+interface and a safe environment exists. A mocked unit test is never reported
+as a live test. See references/test.md.
+
+## How to load detail
+
+Read only the reference the intent needs. Do not front-load every reference;
+the point of this skill is to stay cheap in context while remaining rigorous on
+demand.

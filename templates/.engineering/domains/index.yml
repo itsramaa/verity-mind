@@ -1,0 +1,9 @@
+version: 1
+status: unknown
+# Registry of the business domains in this project.
+# Each domain gets a matching markdown file in this directory.
+domains: []
+# Example:
+#   - id: payments
+#     note: "files: src/services/payment*"
+#     status: discovered

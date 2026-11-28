@@ -1,0 +1,103 @@
+import { confirm, isCancel } from '@clack/prompts';
+import { AbortedError, NotImplementedError, VerityError } from '../../core/errors.js';
+import { detectAdapters, requireSelection } from '../../core/discovery.js';
+import { applyInstallPlan, buildInstallPlan } from '../../core/installer.js';
+import { loadManifest, manifestFile } from '../../core/manifest.js';
+import { migrateManifest } from '../../core/migration.js';
+import { DEFAULT_COMPONENTS } from '../../core/registry.js';
+import type { InstallContext } from '../../core/context.js';
+import type { PlannedOp } from '../../core/installer.js';
+import { shortenPath } from './install.js';
+
+export interface UpdateResult {
+  command: 'update';
+  exitCode: number;
+  scope: string;
+  adapters: string[];
+  dryRun: boolean;
+  counts: Record<string, number>;
+  conflicts: PlannedOp[];
+  written: number;
+  backupId: string | null;
+  /** How many manifest schema migrations were applied. */
+  schemaMigrated: number;
+  messages: string[];
+}
+
+/**
+ * Reconcile an existing install with a newer package.
+ *
+ * The important difference from `install` is that the previous manifest is
+ * loaded and carried forward: files the user has edited since install stay put,
+ * and a schema older than this build is upgraded in memory before anything is
+ * planned.
+ */
+export async function updateCommand(ctx: InstallContext): Promise<UpdateResult> {
+  const file = manifestFile(ctx, ctx.scope);
+  const manifest = await loadManifest(file);
+  if (manifest === null) {
+    throw new VerityError('NOT_INSTALLED', 'Nothing is installed in this scope, so there is nothing to update.', {
+      exitCode: 3,
+      hint: `Run \`verity-mind install${ctx.scope === 'project' ? ' --project' : ' --global'}\` first.`,
+    });
+  }
+
+  const { manifest: migrated, applied } = migrateManifest(manifest);
+
+  const report = await detectAdapters(ctx);
+  const adapters = requireSelection(report, 'update');
+
+  if (ctx.withHooks) {
+    throw new NotImplementedError('Agent hook installation', 'v0.5');
+  }
+
+  const plan = await buildInstallPlan(ctx, adapters, migrated, DEFAULT_COMPONENTS);
+  const messages: string[] = [];
+
+  for (const conflict of plan.conflicts) {
+    messages.push(`Skipped ${shortenPath(conflict.target, ctx.home)}: ${conflict.reason}`);
+  }
+
+  if (!ctx.dryRun && !ctx.assumeYes && ctx.interactive && plan.mutates) {
+    const proceed = await confirm({
+      message: `Apply update to ${plan.counts.create + plan.counts.update} file(s)?`,
+      active: 'yes',
+      inactive: 'no',
+    });
+    if (isCancel(proceed)) throw new AbortedError('Prompt cancelled.');
+    if (proceed !== true) throw new AbortedError();
+  }
+
+  if (ctx.dryRun) {
+    return {
+      command: 'update',
+      exitCode: 0,
+      scope: ctx.scope,
+      adapters: adapters.map((adapter) => adapter.id),
+      dryRun: true,
+      counts: plan.counts,
+      conflicts: plan.conflicts,
+      written: 0,
+      backupId: null,
+      schemaMigrated: applied.length,
+      messages,
+    };
+  }
+
+  const records = report.all.map((entry) => entry.record);
+  const result = await applyInstallPlan(ctx, plan, migrated, records, applied.length > 0);
+
+  return {
+    command: 'update',
+    exitCode: result.conflicts.length > 0 && !ctx.force ? 4 : 0,
+    scope: ctx.scope,
+    adapters: adapters.map((adapter) => adapter.id),
+    dryRun: false,
+    counts: plan.counts,
+    conflicts: result.conflicts,
+    written: result.written.length,
+    backupId: result.backupId,
+    schemaMigrated: applied.length,
+    messages,
+  };
+}

@@ -1,0 +1,22 @@
+---
+description: VERITY MIND verification discipline. Applies when work is being finished or reported as done.
+globs:
+  - "**/*"
+---
+
+# VERITY MIND verification rule
+
+No task is reported as complete without a verification status attached:
+`VERIFIED`, `FAILED`, `BLOCKED`, `UNVERIFIED`, or `NOT_APPLICABLE`.
+
+- `VERIFIED` requires that the relevant checks actually ran and passed, and that
+  they prove the behavior the acceptance criteria describe - not just that they
+  executed.
+- A mocked test is not reported as a live test. If only mocks ran, the report
+  states what was not exercised and the status is `UNVERIFIED` unless a live
+  check also ran.
+- Missing evidence is disclosed. A criterion with no evidence is not silently
+  dropped; it is listed.
+- Live functional testing is mandatory when a behavior has a callable interface
+  and a safe environment. If the environment is unavailable, the status is
+  `BLOCKED` and the blocker is named.

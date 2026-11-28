@@ -1,0 +1,12 @@
+version: 1
+status: unknown
+# Detected toolchains and runtimes.
+runtimes: []
+frameworks: []
+build:
+  manager: ""
+  scripts: []
+database:
+  engine: ""
+  orm: ""
+deployment: []

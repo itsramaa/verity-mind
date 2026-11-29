@@ -49,5 +49,11 @@ jobs:
             exit 1
           fi
 
+      # Make sure npm actually uses the token for registry.npmjs.org. NODE_AUTH_TOKEN
+      # alone can be silently ignored depending on the runner's npm state; writing
+      # the auth token into the user .npmrc makes the association explicit.
+      - name: Configure npm registry auth
+        run: npm config set //registry.npmjs.org/:_authToken "$NODE_AUTH_TOKEN"
+
       - name: Publish to npm
         run: npm publish --provenance

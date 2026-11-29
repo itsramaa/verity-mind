@@ -108,8 +108,13 @@ structured result and a clear exit code, and must be run before it is trusted:
 - `change-detector` - what has changed since the last init/update.
 - `knowledge-validator` - schema, evidence, and confidence on `.verity-mind/`.
 - `verification-runner` - run test / lint / typecheck / live test, capture actuals.
+- `calc-assert` - a computed value is `VERIFIED` only against an independently
+  derived expected value (float tolerance included), never a presence check.
+- `state-assert` - a post-condition is `VERIFIED` only from the read-back, with
+  the four falsy states kept distinct.
 - `git-safety-checker` - staged files, user changes, and conflicts before a write.
-- `completion-checker` - confirm acceptance criteria and evidence before COMPLETE.
+- `completion-checker` - confirm acceptance criteria and evidence before COMPLETE;
+  a value/state claim needs the matching `calc-assert` / `state-assert` verdict.
 - `dead-code-scanner` - unused-code candidates, with a guessed intent.
 - `duplication-scanner` - near-duplicate blocks, a DRY signal.
 - `stale-test-checker` - tests importing code that moved or no longer exports it.

@@ -84,6 +84,79 @@ describe('skill scripts', () => {
   });
 });
 
+describe('value checkers', () => {
+  function writeSpec(dir: string, name: string, spec: unknown) {
+    const p = path.join(dir, name);
+    writeFileSync(p, JSON.stringify(spec));
+    return p;
+  }
+
+  it('calc-assert verifies an exact value and rejects an off-by-one', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'vm-calc-'));
+    const ok = writeSpec(dir, 'ok.json', { kind: 'calculation', name: 'n', expected: 42, actual: 42 });
+    const off = writeSpec(dir, 'off.json', { kind: 'calculation', name: 'n', expected: 42, actual: 43 });
+    expect(run('calc-assert.mjs', [ok], dir).parsed?.status).toBe('VERIFIED');
+    expect(run('calc-assert.mjs', [off], dir).parsed?.status).toBe('FAILED');
+  });
+
+  it('calc-assert uses a float tolerance for derived values', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'vm-calc-'));
+    const inTol = writeSpec(dir, 'in.json', { kind: 'calculation', name: 'f', expected: 0.3, actual: 0.30000000000000004, tolerance: 0.001 });
+    const outTol = writeSpec(dir, 'out.json', { kind: 'calculation', name: 'f', expected: 0.3, actual: 0.5, tolerance: 0.001 });
+    expect(run('calc-assert.mjs', [inTol], dir).parsed?.status).toBe('VERIFIED');
+    expect(run('calc-assert.mjs', [outTol], dir).parsed?.status).toBe('FAILED');
+  });
+
+  it('state-assert keeps the falsy states distinct', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'vm-state-'));
+    const match = writeSpec(dir, 'm.json', { kind: 'state', name: 's', expected: 'active', actual: 'active' });
+    const conflated = writeSpec(dir, 'c.json', { kind: 'state', name: 's', expected: '', actual: 0 });
+    expect(run('state-assert.mjs', [match], dir).parsed?.status).toBe('VERIFIED');
+    expect(run('state-assert.mjs', [conflated], dir).parsed?.status).toBe('FAILED');
+  });
+});
+
+describe('completion-checker value/state gating', () => {
+  function writeDoc(dir: string, name: string, doc: unknown) {
+    const p = path.join(dir, name);
+    writeFileSync(p, JSON.stringify(doc));
+    return p;
+  }
+
+  it('refuses a calculation claim without a calc-assert verdict', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'vm-gate-'));
+    const noVerdict = writeDoc(dir, 'a.json', {
+      acceptanceCriteria: [{ id: 'calc', claim: 'calculation' }],
+      evidence: [{ criterion: 'calc', status: 'VERIFIED' }],
+    });
+    expect(run('completion-checker.mjs', [noVerdict], dir).parsed?.status).toBe('PARTIAL');
+
+    const withVerdict = writeDoc(dir, 'b.json', {
+      acceptanceCriteria: [{ id: 'calc', claim: 'calculation' }],
+      evidence: [{ criterion: 'calc', status: 'VERIFIED', checker: 'calc-assert' }],
+    });
+    expect(run('completion-checker.mjs', [withVerdict], dir).parsed?.status).toBe('COMPLETE');
+  });
+
+  it('requires a state-assert verdict for a state claim', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'vm-gate-'));
+    const doc = writeDoc(dir, 'c.json', {
+      acceptanceCriteria: [{ id: 'st', claim: 'state' }],
+      evidence: [{ criterion: 'st', status: 'VERIFIED', checker: 'state-assert' }],
+    });
+    expect(run('completion-checker.mjs', [doc], dir).parsed?.status).toBe('COMPLETE');
+  });
+
+  it('still treats plain-string criteria as behavioral (backward compatible)', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'vm-gate-'));
+    const doc = writeDoc(dir, 'd.json', {
+      acceptanceCriteria: ['c1'],
+      evidence: [{ criterion: 'c1', status: 'VERIFIED' }],
+    });
+    expect(run('completion-checker.mjs', [doc], dir).parsed?.status).toBe('COMPLETE');
+  });
+});
+
 describe('hygiene scanners', () => {
   it('dead-code-scanner flags an unused stub as a candidate, not a verdict', () => {
     const root = makeTree({

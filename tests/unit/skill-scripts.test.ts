@@ -29,8 +29,8 @@ function thrown(fn: () => unknown): VerityError {
 }
 
 describe('SCRIPT_REGISTRY', () => {
-  it('covers the ten shipped skill scripts', () => {
-    expect(SCRIPT_NAMES).toHaveLength(10);
+  it('covers the twelve shipped skill scripts', () => {
+    expect(SCRIPT_NAMES).toHaveLength(12);
     for (const name of [
       'environment-detector',
       'project-scanner',
@@ -38,6 +38,8 @@ describe('SCRIPT_REGISTRY', () => {
       'knowledge-validator',
       'verification-runner',
       'git-safety-checker',
+      'calc-assert',
+      'state-assert',
       'completion-checker',
       'dead-code-scanner',
       'duplication-scanner',

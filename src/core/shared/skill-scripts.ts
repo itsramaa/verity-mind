@@ -21,6 +21,8 @@ export const SCRIPT_REGISTRY: Readonly<Record<string, string>> = {
   'knowledge-validator': 'Check that .verity-mind/config documents carry version + status.',
   'verification-runner': 'Run a check command and capture its actual result.',
   'git-safety-checker': 'Detect staged changes and merge conflicts before a write.',
+  'calc-assert': 'Verify a computed value against an independently derived expected value, with float tolerance.',
+  'state-assert': 'Verify a post-condition read back after a mutation; keeps absent/null/0/"" distinct.',
   'completion-checker': 'Refuse COMPLETE unless every acceptance criterion is verified.',
   'dead-code-scanner': 'List unused-code candidates with a guessed intent (never deletes).',
   'duplication-scanner': 'Find near-duplicate code blocks as a DRY signal.',

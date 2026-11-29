@@ -14,6 +14,8 @@ node scripts/change-detector.mjs
 node scripts/knowledge-validator.mjs
 node scripts/git-safety-checker.mjs
 node scripts/verification-runner.mjs "npm test"
+node scripts/calc-assert.mjs ./calc-spec.json
+node scripts/state-assert.mjs ./state-spec.json
 node scripts/completion-checker.mjs ./evidence.json
 node scripts/dead-code-scanner.mjs src
 node scripts/duplication-scanner.mjs src
@@ -30,6 +32,8 @@ take an argument (the command to run, or the evidence JSON path).
 | `change-detector` | What changed since the last init/update (git). |
 | `knowledge-validator` | `.verity-mind/config` documents carry version + known status. |
 | `verification-runner` | Run a check, capture the actual exit code and output. |
+| `calc-assert` | Verify a computed value against an independently derived expected value, with float tolerance. |
+| `state-assert` | Verify a post-condition read back after a mutation; keeps the four falsy states distinct. |
 | `git-safety-checker` | Staged changes and merge conflicts before a write. |
 | `completion-checker` | Refuse `COMPLETE` unless every acceptance criterion has verified evidence. |
 | `dead-code-scanner` | Unused-code candidates with a guessed intent (never deletes). |

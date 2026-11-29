@@ -454,7 +454,7 @@ The adapter architecture is designed to keep each agent's native configuration s
 
 ## Deterministic scripts
 
-The VERITY MIND skill ships ten executable checks in `scripts/`.
+The VERITY MIND skill ships twelve executable checks in `scripts/`.
 
 Run them with Node.js. Each script prints JSON and a clear exit code. The AI makes the engineering decision; scripts perform deterministic work that must be reproducible.
 
@@ -465,6 +465,8 @@ Run them with Node.js. Each script prints JSON and a clear exit code. The AI mak
 | `change-detector`      | Detect changes since the previous init or update.                    |
 | `knowledge-validator`  | Validate `.verity-mind/` schemas, evidence, and confidence.          |
 | `verification-runner`  | Run tests, lint, typecheck, and live tests; capture actual results.  |
+| `calc-assert`          | Verify a computed value against an independently derived expected value (float tolerance). |
+| `state-assert`         | Verify a post-condition read back after a mutation; keeps the falsy states distinct. |
 | `git-safety-checker`   | Inspect staged files, user changes, and conflicts before writes.     |
 | `completion-checker`   | Check acceptance criteria and evidence before marking work complete. |
 | `dead-code-scanner`    | Surface possible unused-code candidates with guessed intent.         |

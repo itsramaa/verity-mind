@@ -1,7 +1,13 @@
+---
+category: intelligence
+related: [workflow, lifecycle, goal, hygiene, critic, test]
+capability: project-intelligence
+---
+
 # Intelligence detail
 
 Project intelligence is the structured, persistent understanding of a codebase,
-stored under `.engineering/` so it outlives any single session.
+stored under `.verity-mind/` so it outlives any single session.
 
 ## init
 
@@ -14,6 +20,11 @@ explanations. `init` must not invent anything it did not find.
 Refresh incrementally. Load what exists, detect what changed, reanalyze only
 the affected modules, update the relevant files, and mark anything now out of
 date. Never rebuild the whole knowledge base when a corner of it moved.
+
+When the intent is to tidy as well, run the optional **hygiene pass** as part of
+update: the dead-code, duplication, and stale-test scanners, reported through
+`hygiene.md`. It is separate from refreshing knowledge - cleaning code and
+updating docs are different jobs, and neither is skipped silently.
 
 ## Confidence
 

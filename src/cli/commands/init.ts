@@ -1,11 +1,12 @@
 import path from 'node:path';
-import { UsageError } from '../../core/errors.js';
+import { confirm, isCancel } from '@clack/prompts';
+import { AbortedError, UsageError } from '../../core/errors.js';
 import { detectAdapters, requireSelection } from '../../core/discovery.js';
 import { sha256 } from '../../core/hash.js';
 import { loadConfig } from '../../core/config-manager.js';
 import { emptyManifest, loadManifest, manifestFile, saveManifest, type ManagedFile } from '../../core/manifest.js';
 import { buildConfigModel } from '../../configuration/builder.js';
-import { planConfiguration, applyConfiguration } from '../../configuration/manager.js';
+import { planConfiguration, applyConfiguration, type ConfigurationOutcome } from '../../configuration/manager.js';
 import { resolveConfigurationManagement, type ConfigurationManagementSettings, type ManagementMode } from '../../configuration/modes.js';
 import { rendererFor } from '../../configuration/renderers.js';
 import { validateRenderedConfig, hasBlockingIssues } from '../../configuration/validator.js';
@@ -78,6 +79,7 @@ export async function initCommand(ctx: InstallContext, args: InitArgs): Promise<
   for (const adapter of adapters) {
     const renderer = rendererFor(adapter.id);
     const outcome = await planConfiguration(ctx, root, renderer, model, settings, applyOptions);
+    await confirmConsentPoints(ctx, outcome, settings);
     const applied = await applyConfiguration(ctx, outcome, settings);
 
     for (const proposal of applied.proposals) {
@@ -127,6 +129,29 @@ export async function initCommand(ctx: InstallContext, args: InitArgs): Promise<
     issues,
     messages: [...appliedMessages(appliedTotal, keptTotal, settings.mode, ctx.dryRun), ...issues.map((issue) => `warning: ${issue}`)],
   };
+}
+
+/**
+ * Ask before touching a file the user already has (AGENTS.md today).
+ *
+ * The manager never auto-applies a consent-point file, so this is where the
+ * explicit yes comes from. Non-interactive runs leave the file untouched.
+ */
+async function confirmConsentPoints(
+  ctx: InstallContext,
+  outcome: ConfigurationOutcome,
+  settings: ConfigurationManagementSettings,
+): Promise<void> {
+  if (settings.mode === 'off' || ctx.dryRun || ctx.assumeYes || !ctx.interactive) return;
+  for (const proposal of outcome.proposals) {
+    if (!proposal.requiresConsent || proposal.action === 'unchanged') continue;
+    const yes = await confirm({
+      message: `${proposal.relPath} already exists. Merge VERITY MIND's section into it?`,
+      initialValue: true,
+    });
+    if (isCancel(yes)) throw new AbortedError('Prompt cancelled.');
+    proposal.willApply = yes === true;
+  }
 }
 
 function resolveMode(cliMode: string | undefined): ManagementMode {

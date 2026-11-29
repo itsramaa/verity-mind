@@ -1,3 +1,9 @@
+---
+category: workflow
+related: [critic, test, hygiene, lifecycle, think, goal, intelligence]
+capability: engineering-workflow
+---
+
 # Workflow detail
 
 The default engineering loop, adapted to risk level.
@@ -33,3 +39,12 @@ Everything else proceeds.
 A step that cannot complete is reported as `BLOCKED` with the blocker named,
 not hidden. If verification was not run because the environment is missing,
 the result is `UNVERIFIED`, not `VERIFIED`.
+
+## Skill-side enforcement (agent self-discipline)
+
+The following are enforced by the agent reading this skill, not by hooks:
+
+- **Before planning**: Run `project-scanner` + `change-detector` to populate context.
+- **Before any write**: Run `git-safety-checker` to surface staged changes/conflicts.
+- **After verification**: Run `knowledge-validator` + `stale-test-checker` before claiming `COMPLETE`.
+- **At each milestone**: Call `verity-mind checkpoint` to persist state.

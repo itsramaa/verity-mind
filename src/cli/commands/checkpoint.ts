@@ -41,12 +41,14 @@ export function checkpointCommand(ctx: InstallContext, args: CheckpointArgs): Ch
     store.upsertTask({
       id: args.taskId,
       owner: args.owner ?? existing?.owner ?? 'agent',
+      ownerId: args.owner ?? existing?.ownerId,
+      originCwd: process.cwd(),
       objective: args.objective ?? existing?.objective ?? '(untitled task)',
       acceptanceCriteria: existing?.acceptanceCriteria ?? [],
       state: stateValue as TaskState,
       checkpoint: null,
     });
-    const checkpointId = store.addCheckpoint(args.taskId, stateValue as TaskState, args.note);
+    const checkpointId = store.addCheckpoint(args.taskId, stateValue as TaskState, args.note, process.cwd());
     return {
       command: 'checkpoint',
       exitCode: 0,

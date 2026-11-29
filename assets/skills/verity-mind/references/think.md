@@ -1,3 +1,9 @@
+---
+category: think
+related: [workflow, critic, goal]
+capability: decision-intelligence
+---
+
 # Think detail
 
 `/verity think` is reasoning without committing. It is how a decision gets made

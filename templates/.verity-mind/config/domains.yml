@@ -1,0 +1,13 @@
+version: 1
+status: unknown
+# Domain ownership map — who owns which domain.
+# When a task touches a domain, the owner is the primary writer.
+# Other agents may research/review but must not write without explicit coordination.
+domains: []
+# Example:
+#   - name: auth
+#     owner: agent-1
+#     description: "Authentication & authorization"
+#   - name: payments
+#     owner: agent-2
+#     description: "Payment processing & billing"

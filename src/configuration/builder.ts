@@ -32,8 +32,9 @@ export async function buildConfigModel(ctx: InstallContext, options: BuildOption
   const ignore = [
     'node_modules/',
     'dist/',
-    '.engineering/state/',
-    '.verity-mind/',
+    '.verity-mind/state/',
+    '.verity-mind/manifest.json',
+    '.verity-mind/backups/',
     ...(options.extraIgnore ?? []),
   ];
 
@@ -89,7 +90,7 @@ function defaultInstructions(): string {
 }
 
 export function defaultIgnorePatterns(): string[] {
-  return ['node_modules/', 'dist/', '.engineering/state/', '.verity-mind/'];
+  return ['node_modules/', 'dist/', '.verity-mind/state/', '.verity-mind/manifest.json', '.verity-mind/backups/'];
 }
 
 export function ignoreFilePatterns(model: InternalConfigModel): string[] {

@@ -1,0 +1,16 @@
+version: 1
+status: unknown
+# API Contracts — OpenAPI + breaking-change rules
+# Generated/updated by `verity update` based on code analysis.
+# Human: keep this in sync with actual API surface.
+api: {}
+# Example:
+#   - path: /api/v1/auth/login
+#     method: POST
+#     request:
+#       schema: AuthLoginRequest
+#     response:
+#       schema: AuthLoginResponse
+#     breakingChanges:
+#       - rule: "no-new-required-fields"
+#         severity: error

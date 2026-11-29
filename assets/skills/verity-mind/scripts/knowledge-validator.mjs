@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * knowledge-validator - a fast structural check on `.engineering/` knowledge.
+ * knowledge-validator - a fast structural check on `.verity-mind/` knowledge.
  *
  * Confirms every config document carries a version and a known confidence
  * status (PRD extension SCR-04). A full schema validation is the CLI's job;
@@ -12,7 +12,7 @@ import path from 'node:path';
 
 const STATUSES = ['confirmed', 'discovered', 'inferred', 'unknown', 'stale'];
 const ROOT = process.cwd();
-const CONFIG_DIR = path.join(ROOT, '.engineering', 'config');
+const CONFIG_DIR = path.join(ROOT, '.verity-mind', 'config');
 
 function check() {
   const files = existsSync(CONFIG_DIR) ? readdirSync(CONFIG_DIR).filter((file) => /\.ya?ml$/.test(file)) : [];
@@ -36,7 +36,7 @@ function check() {
     checked: files.length,
     issues,
     ok: ok && files.length > 0,
-    reason: files.length === 0 ? 'no .engineering/config documents to validate' : null,
+    reason: files.length === 0 ? 'no .verity-mind/config documents to validate' : null,
   };
 }
 

@@ -20,7 +20,7 @@ export interface TaskStore {
   upsertTask(record: TaskRecord): void;
   getTask(id: string): TaskRecord | null;
   listTasks(): TaskRecord[];
-  addCheckpoint(taskId: string, state: TaskState, note?: string): number;
+  addCheckpoint(taskId: string, state: TaskState, note?: string, originCwd?: string): number;
   recentCheckpoints(taskId: string, limit?: number): CheckpointRow[];
   close(): void;
 }

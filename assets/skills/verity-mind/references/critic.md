@@ -1,3 +1,9 @@
+---
+category: critic
+related: [workflow, test, hygiene, think]
+capability: critical-intelligence
+---
+
 # Critic detail
 
 `/verity critic` evaluates a requirement, design, or piece of code across:
@@ -24,6 +30,8 @@ Every finding is a structured record, not a paragraph:
 - When a claim cannot be confirmed, say so and mark it `hypothesis` with the
   check that would confirm it.
 - Completeness: list acceptance criteria that have no corresponding evidence.
+- For unused code, duplication (DRY), or stale tests, run the hygiene scanners
+  and follow `hygiene.md` - those are candidates to decide on, not deletions.
 
 ## Output
 

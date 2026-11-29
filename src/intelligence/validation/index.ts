@@ -43,7 +43,8 @@ export async function validateEngineeringTemplates(root: string): Promise<Valida
     }
 
     // Config files carry machine-readable metadata and must satisfy the schema.
-    if (relative.startsWith('config/')) {
+    // scanners.yml is a runtime config, not an engineering config - skip schema validation.
+    if (relative.startsWith('config/') && !relative.startsWith('config/scanners')) {
       const match = EngineeringConfigSchema.safeParse(parsed);
       if (!match.success) {
         result.broken.push({ file: relative, reason: match.error.issues[0]?.message ?? 'invalid shape' });

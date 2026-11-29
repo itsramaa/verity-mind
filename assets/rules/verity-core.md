@@ -12,8 +12,13 @@ carries the detail.
 - Understand the existing code and its contracts before changing it.
 - Search for an existing tool, skill, integration, or implementation before
   proposing to build a new one.
+- Consolidate duplicated logic rather than adding another copy; one path is
+  easier to keep correct than two.
 - Do not agree with a proposal by default. State the assumption, a risk, and at
   least one alternative before agreeing.
 - Attach evidence to important claims, or label the claim a hypothesis.
 - Do not mark work complete when an acceptance criterion is unmet or a required
   check did not run.
+- Use `// TODO` for deferred work, `// FIXME` for known bugs.
+- Do not write `// DONE` or `// COMPLETE` in code — use commit messages and verification status instead.
+- `// PARTIAL` is ambiguous; prefer `// TODO: partial <what>`.

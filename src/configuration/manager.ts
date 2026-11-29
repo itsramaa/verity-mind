@@ -3,7 +3,7 @@ import type { InstallContext } from '../core/context.js';
 import { createBackup } from '../core/backup.js';
 import { readTextIfExists, writeFileAtomic } from '../core/fs-atomic.js';
 import { lineDiff, isNoChange, type LineDiff } from './diff.js';
-import { mergeIgnore, upsertSection } from './merge.js';
+import { mergeIgnore, upsertSection, upsertSections } from './merge.js';
 import type { InternalConfigModel } from './model.js';
 import type { ConfigurationManagementSettings } from './modes.js';
 import { classifyOwnership, type Ownership } from './ownership.js';
@@ -31,6 +31,11 @@ export interface ProposedFile {
   action: FileAction;
   /** Whether writing this would discard content the user owns. */
   destructive: boolean;
+  /**
+   * A file that already exists and is not ours to overwrite silently: it is
+   * never touched without an explicit yes. AGENTS.md is the case today.
+   */
+  requiresConsent: boolean;
   /** True when the chosen mode and flags allow this write. */
   willApply: boolean;
 }
@@ -54,7 +59,12 @@ function renderContent(file: RenderedFile, existing: string | null): string {
     case 'merge-union':
       return mergeIgnore(existing, file.content.split('\n').filter((line) => line.trim() !== ''));
     case 'upsert-section':
-      return upsertSection(existing, file.content);
+      // Use per-rule sections when available; fall back to legacy single section
+      if (file.sections && file.sections.size > 0) {
+        return upsertSections(existing, file.sections);
+      }
+      // Legacy: treat the whole content as one unnamed section
+      return upsertSection(existing, '_legacy', file.content);
     case 'replace-if-ours':
       return file.content;
   }
@@ -87,9 +97,10 @@ export async function planConfiguration(
 
     const ownership = classifyOwnership(existing, existing !== null);
     const destructive = isDestructive(file, existing, proposed);
+    const requiresConsent = file.kind === 'instructions' && existing !== null;
 
     const hasChange = !isNoChange(diff);
-    const willApply = decideApply(settings, action, destructive, hasChange, options);
+    const willApply = decideApply(settings, action, destructive, hasChange, requiresConsent, options);
 
     proposals.push({
       path: absPath,
@@ -102,6 +113,7 @@ export async function planConfiguration(
       diff,
       action,
       destructive,
+      requiresConsent,
       willApply,
     });
   }
@@ -114,12 +126,18 @@ function decideApply(
   action: FileAction,
   destructive: boolean,
   hasChange: boolean,
+  requiresConsent: boolean,
   options: ApplyOptions,
 ): boolean {
   if (settings.mode === 'off') return false;
   if (options.dryRun) return false;
   if (!hasChange) return false; // nothing to do
   if (action === 'keep') return false;
+
+  // A file the user already has (AGENTS.md today) is never merged into without
+  // an explicit yes. The CLI prompts when it is interactive; otherwise the file
+  // is left untouched.
+  if (requiresConsent) return options.assumeYes;
 
   // A destructive overwrite of a file we do not own always needs approval.
   if (destructive) {

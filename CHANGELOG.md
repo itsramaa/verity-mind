@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
 ### Added
 
 - Agent configuration management: an internal model rendered per-adapter
@@ -18,11 +20,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scanner, change detection, knowledge validation, verification runner,
   git safety, completion checker).
 - Shared `core/shared` process runner + output used by the CLI and probes.
+- Closed skill-script registry and Node launch adapter in `core/shared`, so a
+  host runs a known script by name only - never an arbitrary path - and reads
+  back the script's own verdict.
+- Cursor built-in skills detection: `~/.cursor/skills-cursor` is now a
+  discovery root (source `cursor-builtin`), found but never copied.
+- `AGENTS.md` baseline rendered for every adapter (Cursor, OpenCode, generic)
+  with a consent gate: if a user `AGENTS.md` already exists, `init` asks
+  before merging rather than overwriting.
+- Rule `verity-ownership.md`: "never destroy without asking" — covers both
+  file overwrites and deleting code flagged as unused (dead code may be a
+  stub, not garbage).
+- Hygiene capability: three deterministic scanners (`dead-code-scanner`,
+  `duplication-scanner`, `stale-test-checker`) that surface candidates with a
+  guessed intent (`unimplemented` / `dead` / `unknown`), never auto-delete.
+- Reference `hygiene.md` + pointers from `critic.md`, `test.md`, `intelligence.md`
+  for the human-in-the-loop cleaning workflow (implement / delete / keep with
+  pro/cons).
+- `/verity clean|tidy` routing in `SKILL.md` pointing to the hygiene workflow.
+- Concurrency support: advisory manifest lock (`core/lock.ts`) serialising the
+  manifest read-modify-write across `install`, `update`, `uninstall`; stale
+  reclaim and timeout.
+- Task provenance: `ownerId` and `originCwd` on `TaskRecord` and `CheckpointRow`,
+  persisted in SQLite with WAL mode so checkpoints from different worktrees are
+  distinguishable in the shared home database.
+- Extended `git-safety-checker` to list staged file paths.
+- Extended `lifecycle.md` with multi-agent guidance: provenance, lock,
+  `git-safety-checker` before write, one-primary-writer rule.
+- Lock test: concurrent serialization, stale reclaim, timeout.
+
+### Added
+
+- `verity-mind goal` command: strategic goal records (`--risk-level`, `--domains`)
+  persisted to the runtime store, routed from `/verity goal`.
+- Scanner config system: `.verity-mind/config/scanners.yml` managed by
+  `verity update`, with per-script loaders and hardcoded defaults as fallback.
+- Per-rule fenced AGENTS.md sections with versioning and legacy-fence migration.
+- Skill capability registry + `cli-awareness`; `references/cli.md` documenting
+  the `verity-mind` CLI; intent-classification routing in `SKILL.md`.
 
 ### Changed
 
 - Skill renamed from `eng` to `verity-mind`; the command prefix is now
   `/verity` instead of `/eng`.
+- Project intelligence scaffold renamed from `.engineering/` to `.verity-mind/`,
+  unified with the per-project runtime directory (both scaffold and
+  `manifest.json` live under `.verity-mind/`; a scaffold `.gitignore` keeps
+  runtime files out of version control).
+- AGENTS.md is now a baseline for every adapter, not just generic.
+- `SCRIPT_REGISTRY` extended from 7 to 10 scripts (added the three hygiene
+  scanners).
+- `SCRIPT_REGISTRY` now includes the three hygiene scanners.
+- Project intelligence scaffold renamed from `.engineering/` to
+  `.verity-mind/`, unified with the project runtime directory. Both the
+  committed scaffold and the per-project `manifest.json` now live under
+  `<project>/.verity-mind/`; a shipped scaffold `.gitignore` keeps the
+  runtime files (`manifest.json`, `backups/`, `runtime.db`) out of version
+  control while the scaffold itself is committed.
 
 ## [0.1.0] - 2026-11-28
 
@@ -43,4 +97,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   commands - no native dependency, so the same install works cross-platform.
 - Generated JSON Schemas shipped in `assets/schemas`.
 - `/verity` skill payload: `SKILL.md`, on-demand references, rules, hook template.
-- `templates/.engineering` project intelligence scaffold with `UNKNOWN` placeholders.
+- `templates/.verity-mind` project intelligence scaffold with `UNKNOWN` placeholders.

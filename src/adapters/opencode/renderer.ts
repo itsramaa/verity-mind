@@ -1,5 +1,5 @@
 import type { InternalConfigModel } from '../../configuration/model.js';
-import { renderInstructionSections, type ConfigRenderer, type RenderedFile } from '../../configuration/renderer.js';
+import { renderInstructionSections, renderInstructionSectionsAsMap, type ConfigRenderer, type RenderedFile } from '../../configuration/renderer.js';
 
 /**
  * OpenCode configuration renderer.
@@ -19,7 +19,8 @@ export class OpenCodeConfigRenderer implements ConfigRenderer {
     const files: RenderedFile[] = [
       {
         path: 'AGENTS.md',
-        content: renderInstructionSections(model),
+        content: renderInstructionSections(model), // fallback for legacy
+        sections: renderInstructionSectionsAsMap(model),
         kind: 'instructions',
         strategy: 'upsert-section',
         ownership: 'shared',

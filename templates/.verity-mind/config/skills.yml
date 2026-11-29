@@ -6,3 +6,6 @@ skills: []
 #   - id: code-review
 #     source: cursor-global
 #     path: "~/.cursor/skills/code-review/SKILL.md"
+#   - id: verity-mind-builtin
+#     source: cursor-builtin
+#     path: "~/.cursor/skills-cursor/verity-mind/SKILL.md"

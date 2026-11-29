@@ -25,6 +25,7 @@ if (status === null) {
 const lines = status.trim().split('\n').filter((line) => line.length > 0);
 const staged = lines.filter((line) => line.slice(0, 2) !== '??');
 const conflicts = lines.filter((line) => line.slice(0, 2) === 'UU' || line.slice(0, 2) === 'AA' || line.slice(0, 2) === 'DD');
+const stagedFiles = staged.map((line) => line.slice(3).trim());
 const dirty = lines.length > 0;
 
 const safe = conflicts.length === 0;
@@ -35,6 +36,7 @@ process.stdout.write(
       ok: safe,
       dirty,
       stagedCount: staged.length,
+      stagedFiles,
       untrackedCount: lines.filter((line) => line.slice(0, 2) === '??').length,
       conflicts,
       reason: safe ? 'no merge conflicts' : 'merge conflicts detected; resolve before writing',

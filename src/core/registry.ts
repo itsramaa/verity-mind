@@ -34,7 +34,7 @@ export interface Component {
   /**
    * `true` when the component becomes a named child of the target directory
    * (`skills/verity-mind/...`); `false` when it fills the target directory
-   * itself, which is how the intelligence scaffold lands exactly on `.engineering`.
+   * itself, which is how the intelligence scaffold lands exactly on `.verity-mind`.
    */
   nests: boolean;
   ownership: ComponentOwnership;
@@ -78,15 +78,26 @@ export const COMPONENTS: readonly Component[] = [
     description: 'Rule requiring a verification status before any completion claim.',
   },
   {
+    id: 'rule:verity-ownership',
+    kind: 'rule',
+    source: 'assets/rules/verity-ownership.md',
+    layout: 'file',
+    installName: 'verity-ownership.md',
+    nests: true,
+    ownership: 'owned',
+    enabledByDefault: true,
+    description: 'Rule: never destroy user content or unused code without asking (unused is not dead).',
+  },
+  {
     id: 'template:engineering',
     kind: 'template',
-    source: 'templates/.engineering',
+    source: 'templates/.verity-mind',
     layout: 'tree',
-    installName: '.engineering',
+    installName: '.verity-mind',
     nests: false,
     ownership: 'seed',
     enabledByDefault: true,
-    description: 'Project intelligence scaffold (.engineering), seeded once and then user-owned.',
+    description: 'Project intelligence scaffold (.verity-mind), seeded once and then user-owned.',
   },
   {
     id: 'hook:lifecycle',

@@ -1,3 +1,9 @@
+---
+category: test
+related: [workflow, critic, hygiene]
+capability: verification
+---
+
 # Test detail
 
 Testing is where VERITY MIND is either earning trust or not. A plan comes
@@ -54,3 +60,9 @@ report says so and lists what was not actually exercised.
 - Which scenarios were not tested
 - Limitations
 - Whether the business requirement is met, and why
+
+## Tests that no longer match the code
+
+A test can rot: the symbol it imported moved or the behavior it asserted is
+gone. `stale-test-checker` lists these as candidates - do not delete a test
+silently. See `hygiene.md` for how to decide between updating and removing.

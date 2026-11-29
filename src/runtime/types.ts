@@ -33,6 +33,10 @@ export function isTaskState(value: string): value is TaskState {
 export interface TaskRecord {
   id: string;
   owner: string;
+  /** Stable identity of the agent that owns the task, when it has one. */
+  ownerId?: string;
+  /** Working directory the task was created in; distinguishes worktrees. */
+  originCwd?: string;
   objective: string;
   acceptanceCriteria: string[];
   state: TaskState;
@@ -46,5 +50,7 @@ export interface CheckpointRow {
   taskId: string;
   state: TaskState;
   note: string | null;
+  /** Working directory of the agent that took the checkpoint; distinguishes worktrees. */
+  originCwd?: string;
   createdAt: string;
 }

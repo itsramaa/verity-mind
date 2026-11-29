@@ -1,0 +1,8 @@
+# VERITY MIND runtime state, written into this directory by the CLI.
+#
+# The scaffold above (config/, architecture/, domains/, contracts/, testing/,
+# decisions/, knowledge/, state/) is committed project knowledge. The entries
+# below are machine-local runtime artifacts that must not be committed:
+/manifest.json
+/backups/
+/runtime.db

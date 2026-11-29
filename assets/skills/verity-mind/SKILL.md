@@ -1,11 +1,29 @@
 ---
 name: verity-mind
 description: >-
-  VERITY MIND engineering workflow. Use when the user invokes /verity, or asks
-  to implement, debug, trace the impact of, or find existing logic for a
-  change; run a critic or review pass; build a test plan; or work through an
-  architecture trade-off. Enforces understand-before-execute, reuse-before-
-  reinvent, challenge-before-agree, and evidence-before-completion.
+  VERITY MIND engineering discipline. Activate for any technical work in this
+  project: implementing, debugging, reviewing, analyzing impact, finding
+  existing logic, cleaning code, planning tests, evaluating trade-offs,
+  decomposing goals, or managing task state. Accepts both /verity commands and
+  natural-language engineering questions. The skill internally classifies the
+  intent (execute / critique / decide / clean / verify / plan / track / config)
+  to route to the right capability, so it also activates when the user simply
+  asks "why does this fail?", "how should I do X?", "what's the optimal way?",
+  "is this approach right?" without an explicit /verity prefix. Enforces
+  understand-before-execute, reuse-before-reinvent, challenge-before-agree, and
+  evidence-before-completion.
+capabilities:
+  [
+    discovery,
+    workflow,
+    critic,
+    verification,
+    hygiene,
+    think,
+    task-lifecycle,
+    strategic-planning,
+    cli-awareness,
+  ]
 ---
 
 # /verity
@@ -13,6 +31,23 @@ description: >-
 VERITY MIND runs engineering work as a discipline, not a code generator. The
 skill routes an intent to the right sub-capability and enforces that no step is
 skipped silently and no completion is claimed without a status.
+
+## Use when
+
+Activate the skill on any of these, in this order of confidence:
+
+1. **Explicit command** - the user runs `/verity <action>`. Intent is
+   unambiguous; map the action to the matching category and go.
+2. **Engineering question** - the user asks a natural-language question that
+   classifies to one of the eight intents (execute, critique, decide, clean,
+   verify, plan, track, config). Classify by the *outcome needed*, not the
+   wording; see Intent classification.
+3. **Technical context** - a technical discussion is underway and one of the
+   intents emerges (e.g. a decision is made mid-conversation). The skill is
+   available and its rules apply to that moment; it does not auto-invoke.
+
+If none of the three clearly holds, do not reach for this skill; say so and
+ask one focused question.
 
 ## The seven rules
 
@@ -33,23 +68,32 @@ These are always in force; the references below expand on each.
 5. **Verify before completion.** Work is not done when code is written; it is
    done when acceptance criteria are met and the relevant checks actually ran.
 6. **Knowledge persists.** Project understanding and decisions live under
-   `.engineering/`, structured and traceable, not only in this session.
+   `.verity-mind/`, structured and traceable, not only in this session.
 7. **Never fake completeness.** Report failed tests as failed, missing evidence
    as missing, and unknowns as unknown.
 
-## Routing
+## Intent classification
 
-| Intent                                     | Capability                          | Detail                     |
-| ------------------------------------------ | ----------------------------------- | -------------------------- |
-| `/verity implement …` / build a feature    | engineering workflow                | references/workflow.md     |
-| `/verity debug …`                          | engineering workflow                | references/workflow.md     |
-| `/verity impact …` / where is this used    | engineering workflow + discovery    | references/workflow.md     |
-| `/verity find …`                           | discovery / reuse check             | references/workflow.md     |
-| `/verity critic …` / review / audit        | critical intelligence               | references/critic.md       |
-| `/verity test …`                           | verification                        | references/test.md         |
-| `/verity think …` / why / compare / decide | decision intelligence               | references/think.md        |
-| `/verity init` / `/verity update`          | project intelligence + agent config | references/intelligence.md |
-| task / checkpoint / resume / multi-agent   | task lifecycle                      | references/lifecycle.md    |
+Route on the _outcome the user needs_, not the wording of the question. A
+single intent category maps to one capability and one detail reference. When an
+intent spans two categories (e.g. "clean this and verify it"), sequence them -
+clean, then verify - rather than picking one.
+
+| Intent     | Trigger examples                                               | Capability                             | Detail                                        |
+| ---------- | -------------------------------------------------------------- | -------------------------------------- | --------------------------------------------- |
+| `execute`  | implement, build, fix, debug, "where is", "find", impact       | workflow (+ discovery)                 | references/workflow.md                        |
+| `critique` | review, audit, "is this ok", "what's wrong", "risks?"          | critic                                 | references/critic.md                          |
+| `decide`   | choose, compare, optimize, "best way", "why", "what's optimal" | think (decision intelligence)          | references/think.md                           |
+| `clean`    | dead code, DRY, duplication, stale tests, tidy                 | hygiene                                | references/hygiene.md                         |
+| `verify`   | test, "does this work", live test, test plan                   | verification                           | references/test.md                            |
+| `plan`     | goal, strategy, multi-domain, decompose, L3 work               | strategic-planning                     | references/goal.md                            |
+| `track`    | checkpoint, task, resume, "where am I", multi-agent            | task-lifecycle (+ cli-awareness)       | references/lifecycle.md, references/cli.md    |
+| `config`   | init, update, doctor, status, install, scanner sync            | project-intelligence (+ cli-awareness) | references/intelligence.md, references/cli.md |
+
+Explicit `/verity <action>` commands map to the matching intent above -
+`/verity implement` is `execute`, `/verity critic` is `critique`,
+`/verity think` is `decide`, and so on. Natural-language questions are
+classified the same way; the intent is decided by the outcome, not the prefix.
 
 If the intent is unclear, ask one focused question; do not guess.
 
@@ -62,10 +106,13 @@ structured result and a clear exit code, and must be run before it is trusted:
 - `environment-detector` - runtime, package manager, tools, MCP present.
 - `project-scanner` - structure and metadata of the codebase.
 - `change-detector` - what has changed since the last init/update.
-- `knowledge-validator` - schema, evidence, and confidence on `.engineering/`.
+- `knowledge-validator` - schema, evidence, and confidence on `.verity-mind/`.
 - `verification-runner` - run test / lint / typecheck / live test, capture actuals.
 - `git-safety-checker` - staged files, user changes, and conflicts before a write.
 - `completion-checker` - confirm acceptance criteria and evidence before COMPLETE.
+- `dead-code-scanner` - unused-code candidates, with a guessed intent.
+- `duplication-scanner` - near-duplicate blocks, a DRY signal.
+- `stale-test-checker` - tests importing code that moved or no longer exports it.
 
 The AI decides the engineering work; scripts perform the deterministic checks
 whose results must be consistent and verifiable. If a script fails, the task is

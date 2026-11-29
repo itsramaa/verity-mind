@@ -17,6 +17,11 @@ export interface RenderedFile {
   path: string;
   /** The VERITY MIND content this file contributes. */
   content: string;
+  /**
+   * Per-rule sections for the `upsert-section` strategy.
+   * When present, each entry is merged independently with its own fence.
+   */
+  sections?: Map<string, { body: string; version: string }>;
   kind: 'rule' | 'instructions' | 'ignore';
   /** How it combines with content that is already there. */
   strategy: RenderStrategy;
@@ -53,6 +58,15 @@ export function renderInstructionSections(model: InternalConfigModel): string {
     parts.push(`## Rule: ${rule.name}`, rule.body.trim());
   }
   return parts.join('\n\n');
+}
+
+/** Build the per-rule fence sections map for the instructions file. */
+export function renderInstructionSectionsAsMap(model: InternalConfigModel): Map<string, { body: string; version: string }> {
+  const sections = new Map<string, { body: string; version: string }>();
+  for (const rule of model.rules) {
+    sections.set(rule.name, { body: rule.body.trim(), version: '1' });
+  }
+  return sections;
 }
 
 function oneLine(text: string): string {

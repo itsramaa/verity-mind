@@ -1,16 +1,76 @@
-# verity-mind
+<div align="center">
 
-**Engineering intelligence layer for AI coding agents.** Think critically.
-Engineer deliberately. Prove everything.
+# VERITY MIND
 
-`verity-mind` is an npm CLI that installs VERITY MIND into your agent
-environment - a skill, a couple of short rules, and a project-intelligence
-scaffold - so AI coding agents (Cursor today, OpenCode later) work from
-understanding and evidence instead of confidence.
+### **Engineering intelligence layer for AI coding agents**
+
+**Think critically. Engineer deliberately. Prove everything.**
+
+Beyond code generation. Toward engineering intelligence.
+
+[![version](https://img.shields.io/badge/version/0.1.0?style=flat-square&color=informational)](https://github.com/itsramaa/verity-mind)
+[![node](https://img.shields.io/badge/node/>=22.12.0?style=flat-square&color=blue)](https://nodejs.org/)
+[![license](https://img.shields.io/badge/license/ISC?style=flat-square&color=green)](./LICENSE)
+[![build](https://img.shields.io/badge/build/typescript?style=flat-square&color=gray)](https://github.com/itsramaa/verity-mind)
+
+</div>
+
+---
+
+An AI coding agent can generate thousands of lines in seconds. It can design
+an architecture, write a test, patch a bug, and report *"done"* — with
+total confidence. **None of that is proof it is right.**
+
+**VERITY MIND** is the layer that closes that gap. It is an npm CLI that
+installs a discipline into your agent environment — a skill, short rules,
+deterministic checks, and a persistent project-intelligence scaffold — so
+your agent (Cursor today, more later) works from **understanding and
+evidence**, not from volume and confidence.
 
 It is a layer that works *with* your agent, not a replacement for it.
 
-> Beyond code generation. Toward engineering intelligence.
+> An agent should never be trusted merely because it sounds confident.
+> It earns trust through **understanding**, **reasoning**, and **evidence**.
+
+## What it enforces
+
+Seven rules, always in force. They are the whole product in one breath:
+
+| # | Principle | What it means |
+| - | --------- | ------------- |
+| 1 | **Understand before execution** | Discover the existing implementation, contracts, and conventions before touching them. No changes on assumptions. |
+| 2 | **Reuse before reinvention** | Find the tool, skill, or logic that already does the job. A second copy is a defect, not progress. |
+| 3 | **Challenge before agreement** | State the assumption, the risk, and at least one alternative before saying yes. |
+| 4 | **Evidence before confidence** | A claim is not evidence. A passing unit test is not proof of business behavior. |
+| 5 | **Verify before completion** | Work is done when acceptance criteria are met *and* the checks actually ran — not when the code is written. |
+| 6 | **Knowledge persists** | Understanding and decisions live in `.verity-mind/`, structured and traceable, past this session. |
+| 7 | **Never fake completeness** | Failed tests are failed. Missing evidence is missing. Unknowns stay unknown. |
+
+## The shift, at a glance
+
+| Traditional AI workflow            | With VERITY MIND                        |
+| ---------------------------------- | --------------------------------------- |
+| Generate code quickly              | Understand before implementing          |
+| Assume existing logic              | Discover and reuse existing logic       |
+| Agree with the user's proposal     | Challenge the assumption constructively |
+| Trust generated tests              | Verify actual behavior                  |
+| Claim the task is complete         | Demonstrate it with evidence            |
+| Forget project context             | Keep persistent intelligence            |
+| Rebuild what already exists        | Integrate existing capabilities         |
+| Hide uncertainty                   | Report unknowns explicitly              |
+
+## Capabilities
+
+The `/verity` skill routes every request to one of eight intents — and the
+skill activates on **natural-language engineering questions**, not just the
+`/verity` prefix. If you ask *"why does this fail?"* or *"what's the
+optimal way to do X?"*, it routes you to the right capability instead of
+guessing:
+
+`execute` · `critique` · `decide` · `clean` · `verify` · `plan` · `track` · `config`
+
+Each intent maps to a capability and a detail reference, backed by one of ten
+deterministic scripts whose results are reproducible and provable.
 
 ## Install
 
@@ -22,68 +82,98 @@ npx verity-mind install --global
 - `--project` installs into the current project instead.
 
 The installer detects which agent environments are present, shows the plan it
-is about to make, backs anything it overwrites, and records ownership in a
+is about to make, backs up anything it overwrites, and records ownership in a
 manifest so `uninstall` only ever removes what it installed.
+
+Run `verity-mind doctor` first in a new environment — it surfaces missing
+tools and incompatible runtimes before you build on top of them.
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `install` | Put VERITY MIND into an agent environment. Refused where one already exists. |
-| `update` | Reconcile an existing install with a newer package. Preserves your edits. |
-| `init` | Generate the agent's configuration from the internal model (`--full` / `--compact`, `--mode auto|manual|off`). |
-| `uninstall` | Remove files this install wrote. Modified files are kept. |
-| `status` | Show what is installed in a scope, and whether it still holds. |
-| `doctor` | Diagnose the machine; exits non-zero when something blocks trust. |
-| `checkpoint` | Record a task checkpoint in the SQLite runtime store (invoked by the hook). |
-| `task` | Manage task records: `list`, `show <id>`, `start <id>`. |
-| `version` | Print the package version. |
+| Command       | What it does |
+| ------------- | ------------ |
+| `install`     | Put VERITY MIND into an agent environment. Refused where one already exists. |
+| `update`      | Reconcile an existing install with a newer package. Preserves your edits; syncs scanner config. |
+| `init`        | Generate the agent's configuration from the internal model (`--full` / `--compact`, `--mode auto\|manual\|off`). |
+| `goal`        | Create a strategic goal record (`--risk-level L1\|L2\|L3`, `--domains a,b`, required). |
+| `checkpoint`  | Record a task checkpoint in the SQLite runtime store (invoked by the stop hook). |
+| `task`        | Manage task records: `list`, `show <id>`, `start <id>`. |
+| `status`      | Show what is installed in a scope, and whether it still holds. |
+| `doctor`      | Diagnose the machine; exits non-zero when something blocks trust. |
+| `uninstall`   | Remove files this install wrote. Modified files are kept. |
+| `version`     | Print the package version. |
 
 Common flags:
 
 ```
--g, --global        -p, --project      --dry-run
---force             -y, --yes           --no-backup
---agent <id>        --json             -v, --verbose
---with-hooks        --task-id <id>     --state <s>
---full / --compact  --mode <m>         -h, --help / -V, --version
+-g, --global          -p, --project        --dry-run
+--force               -y, --yes           --no-backup
+--agent <id>          --json              -v, --verbose
+--with-hooks          --task-id <id>      --state <s>
+--owner <o>           --objective <text>  --note <text>
+--full / --compact    --mode <m>          --risk-level <L1|L2|L3>
+--domains <d>         -h, --help          -V, --version
 ```
 
 `--with-hooks` merges the checkpoint hook entries into the agent's hooks file
 (never overwriting it, backing it up first, and recording what was added so
-`uninstall` strips exactly that). See `docs/decisions.md`.
+`uninstall` strips exactly that).
 
 ## Agent configuration
 
-`init` renders the single internal model into each agent's native files -
-Cursor gets `.mdc` rules and a `.cursorignore`, a generic agent gets an
-`AGENTS.md` - through per-adapter renderers, so no agent's layout is copied onto
-another. A management mode controls how aggressively it writes:
+`init` renders a single internal model into each agent's native files — every
+adapter gets an `AGENTS.md` baseline, and Cursor additionally gets `.mdc`
+rules and a `.cursorignore` — through per-adapter renderers, so no agent's
+layout is copied onto another. If an `AGENTS.md` already exists with your
+content, `init` asks before merging into it rather than overwriting it. Rules
+are fenced per-rule with a version, so a later `update` can refresh one rule
+without clobbering the others. A management mode controls how aggressively it
+writes:
 
-| Mode | Behaviour |
-| --- | --- |
+| Mode          | Behaviour |
+| ------------- | --------- |
 | `manual` (default) | Shows a diff and asks before writing. |
-| `auto` | Applies safe changes; destructive ones still need approval. |
-| `off` | Reads the environment but never modifies it. |
+| `auto`      | Applies safe changes; destructive ones still need approval. |
+| `off`       | Reads the environment but never modifies it. |
 
 `--full` runs the whole init pipeline (detect, inspect existing config, build,
 render, apply, validate); `--compact` runs only the mandatory stages. User
 content in shared files is always preserved and backed up before a merge.
 
-## Skill scripts
+## Deterministic scripts
 
-Each skill ships executable checks in `scripts/` (run with `node`, each prints
-JSON and a clear exit code): environment-detector, project-scanner,
-change-detector, knowledge-validator, verification-runner, git-safety-checker,
-completion-checker. The AI makes the engineering decision; the scripts perform
-the deterministic work whose result must be reproducible.
+Each skill ships ten executable checks in `scripts/` (run with `node`; each
+prints JSON and a clear exit code). The AI makes the engineering decision; the
+scripts do the deterministic work whose result must be reproducible:
+
+| Script                 | Does what |
+| ---------------------- | --------- |
+| `environment-detector` | Runtime, package manager, tools, MCP present. |
+| `project-scanner`      | Structure and metadata of the codebase. |
+| `change-detector`      | What has changed since the last init/update. |
+| `knowledge-validator`  | Schema, evidence, and confidence on `.verity-mind/`. |
+| `verification-runner`  | Run test / lint / typecheck / live test, capture actuals. |
+| `git-safety-checker`   | Staged files, user changes, and conflicts before a write. |
+| `completion-checker`   | Confirm acceptance criteria and evidence before COMPLETE. |
+| `dead-code-scanner`    | Unused-code candidates, with a guessed intent. |
+| `duplication-scanner`  | Near-duplicate blocks, a DRY signal. |
+| `stale-test-checker`   | Tests importing code that moved or no longer exports it. |
+
+The three hygiene scanners surface **candidates** — they never delete. Dead
+code is a decision for the user: *implement*, *delete*, or *keep*.
+
+**CLI vs. scripts** — use the CLI for stateful, cross-session work (tasks,
+checkpoints, goals, install/config); use the scripts for stateless, one-shot
+verdicts.
 
 ## Task and checkpoint runtime
 
 Task state lives in a local SQLite database at `~/.verity-mind/runtime.db`
-(built-in `node:sqlite`, no native dependency). The agent's "before context
-compaction" hook calls `verity-mind checkpoint` to persist the current task, so
-an interrupted task can be resumed from disk rather than a lost conversation.
+(built-in `node:sqlite`, no native dependency). The agent's *before context
+compaction* hook calls `verity-mind checkpoint` to persist the current task,
+so an interrupted task can be resumed from disk rather than a lost
+conversation. Checkpoints carry `origin_cwd` and `owner_id`, so state from
+different worktrees or agents is distinguishable.
 
 ```sh
 verity-mind checkpoint --task-id refresh-rotation --state IN_PROGRESS
@@ -91,29 +181,29 @@ verity-mind task list
 verity-mind task show refresh-rotation
 ```
 
-
 ## What it puts on disk
 
 ```
-<agent>/skills/verity-mind/  SKILL.md + references/ + scripts/
-<agent>/.cursor/rules/*.mdc  cursor rules (from init), native .mdc
-<agent>/.cursorignore        ignore patterns managed by init
-<agent>/AGENTS.md            generic instructions (upserted, user kept)
-~/.verity-mind/manifest.json  ownership manifest
-~/.verity-mind/backups/       timestamped copies of anything overwritten
+<agent>/skills/verity-mind/   SKILL.md + references/ + scripts/
+<agent>/.cursor/rules/*.mdc   cursor rules (from init), native .mdc
+<agent>/.cursorignore         ignore patterns managed by init
+<agent>/AGENTS.md             agent instructions (all adapters; upserted, user kept)
+~/.verity-mind/manifest.json   ownership manifest
+~/.verity-mind/backups/        timestamped copies of anything overwritten
 ~/.verity-mind/runtime.db     SQLite task + checkpoint store
 ```
 
-For a project install, `.engineering/` is seeded once (templates under
-`templates/`), then owned by you - `update` will fill gaps and mark staleness,
-but never overwrite a file you have edited.
+For a project install, `.verity-mind/` is seeded once (templates under
+`templates/`), then owned by you — `update` fills gaps and marks staleness,
+but never overwrites a file you have edited. Scanner configuration lives in
+`.verity-mind/config/scanners.yml`, managed by `verity-mind update`.
 
 ## Development
 
 ```sh
 npm install
 npm run build     # generate schemas, compile to dist/
-npm test
+npm test          # 97 tests across 19 files
 npm run pack:dry  # inspect what would ship
 ```
 
@@ -126,19 +216,20 @@ node bin/verity-mind.mjs doctor
 ## Repository layout
 
 ```
-bin/          the npm bin shim
-src/cli       argument parsing and command entry points (incl. init, checkpoint, task)
-src/core      install/uninstall planning, manifest, backup, atomic fs, JSON merge, schemas
+bin/            the npm bin shim
+src/cli         argument parsing and command entry points (init, goal, checkpoint, task, ...)
+src/core        install/uninstall planning, manifest, backup, lock, atomic fs, scanner config, schemas
 src/core/shared  shared process runner + output used by the CLI and probes
 src/configuration  internal model, renderers, merge/diff/ownership/validator, manager
-src/adapters  per-agent detection + native configuration renderers (cursor, opencode, generic)
-src/integrations  graphify / skills / mcp discovery
-src/intelligence, src/runtime  intelligence + SQLite task/checkpoint store
-assets/       the payload: /verity skill (SKILL.md, references, scripts), rules, hooks, schemas
-templates/    the .engineering/ project intelligence scaffold
-tests/        unit, installer, configuration, init, script, and lifecycle tests
+src/adapters    per-agent detection + native renderers (cursor, opencode, generic)
+src/integrations  graphify / skills / mcp discovery + capability registry
+src/intelligence  scanner-config sync for `update`, knowledge + validation
+src/runtime     SQLite task / checkpoint store
+assets/         the payload: /verity skill (SKILL.md, references, scripts), rules, hooks, schemas
+templates/      the .verity-mind/ project intelligence scaffold
+tests/          unit, installer, configuration, init, script, and lifecycle tests
 ```
 
 ## License
 
-ISC - see `LICENSE`.
+[ISC](./LICENSE)

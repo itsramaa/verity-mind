@@ -20,3 +20,6 @@ No task is reported as complete without a verification status attached:
 - Live functional testing is mandatory when a behavior has a callable interface
   and a safe environment. If the environment is unavailable, the status is
   `BLOCKED` and the blocker is named.
+- Before claiming `COMPLETE`, run `knowledge-validator` + `stale-test-checker`
+  as a final gate. A green test suite is necessary but not sufficient - the
+  checks must actually exercise the behavior the acceptance criteria describe.

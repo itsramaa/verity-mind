@@ -1,7 +1,7 @@
 import { NotImplementedError } from '../../core/errors.js';
 
 /**
- * Knowledge storage (PRD §8). The YAML-and-Markdown layout under `.engineering/`
+ * Knowledge storage (PRD §8). The YAML-and-Markdown layout under `.verity-mind/`
  * that `/verity init` and `/verity update` read and write.
  *
  * The storage layer - where files are loaded, how confidence is propagated, and
@@ -17,5 +17,5 @@ export interface KnowledgeStore {
 }
 
 export function createKnowledgeStore(): KnowledgeStore {
-  throw new NotImplementedError('The knowledge store for `.engineering/` documents', 'v0.2');
+  throw new NotImplementedError('The knowledge store for `.verity-mind/` documents', 'v0.2');
 }

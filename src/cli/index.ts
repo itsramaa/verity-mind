@@ -13,6 +13,7 @@ import { doctorCommand, type DoctorResult } from './commands/doctor.js';
 import { checkpointCommand, type CheckpointResult } from './commands/checkpoint.js';
 import { taskCommand, type TaskResult } from './commands/task.js';
 import { initCommand, type InitResult } from './commands/init.js';
+import { goalCommand, type GoalResult } from './commands/goal.js';
 import { readTextIfExists } from '../core/fs-atomic.js';
 
 const target: OutputTarget = { out: process.stdout, err: process.stderr };
@@ -104,7 +105,8 @@ type AnyCommandResult =
   | DoctorResult
   | CheckpointResult
   | TaskResult
-  | InitResult;
+  | InitResult
+  | GoalResult;
 
 async function dispatch(
   ctx: InstallContext,
@@ -138,10 +140,17 @@ async function dispatch(
       });
     case 'init':
       return initCommand(ctx, { full: options.full, mode: options.mode });
+    case 'goal':
+      return goalCommand(ctx, {
+        objective: positionals[1] ?? '',
+        riskLevel: options.riskLevel,
+        domains: options.domains,
+        owner: options.owner,
+      });
     default:
       throw new UsageError(
         `Unknown command: ${command}`,
-        'Available: install, update, uninstall, status, doctor, checkpoint, task, init.',
+        'Available: install, update, uninstall, status, doctor, checkpoint, task, init, goal.',
       );
   }
 }
@@ -247,6 +256,13 @@ function printHuman(ctx: InstallContext, result: AnyCommandResult): void {
       for (const message of result.messages) log.info(`  ${message}`);
       break;
     }
+    case 'goal': {
+      log.info(`Goal "${result.goalId}" created (${result.riskLevel}, domains: ${result.domains.join(', ')}).`);
+      log.info(`  objective: ${result.objective}`);
+      log.info(`  status: ${result.status}`);
+      log.info(`  db: ${result.db}`);
+      break;
+    }
     default:
       log.info(JSON.stringify(result, null, 2));
   }
@@ -291,6 +307,7 @@ function printHelp(_ctx: InstallContext, version: string): void {
     '  checkpoint   Record a task checkpoint in the runtime store (used by hooks)',
     '  task         Manage task records: list, show <id>, start <id>',
     '  init         Generate agent config from the internal model (full|compact, auto|manual|off)',
+    '  goal         Create a strategic goal record with acceptance criteria',
     '  version      Print the package version',
     '  help         Show this help',
     '',
@@ -312,6 +329,8 @@ function printHelp(_ctx: InstallContext, version: string): void {
     '      --full         init: run every pipeline stage',
     '      --compact      init: run mandatory stages only (default)',
     '      --mode <m>     init management mode: auto | manual | off',
+    '      --risk-level <L>  goal risk level: L1 | L2 | L3 (default L2)',
+    '      --domains <d>  goal affected domains, comma-separated (required)',
     '  -v, --verbose      Show debug lines',
     '  -h, --help         This help',
     '  -V, --version      The version',

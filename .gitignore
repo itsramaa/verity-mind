@@ -20,3 +20,10 @@ Thumbs.db
 # logs
 *.log
 npm-debug.log*
+
+# product
+PRODUCT.md
+PRD.md
+ADDITIONAL.md
+ADDITIONALS.md
+docs/decisions.md

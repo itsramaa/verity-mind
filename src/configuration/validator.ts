@@ -16,7 +16,7 @@ export interface ConfigIssue {
 }
 
 /** Directory names that must never be added to the agent ignore list. */
-const PROTECTED = new Set(['src', 'lib', 'app', 'packages', 'domains', 'tests', 'test', 'config', '.engineering']);
+const PROTECTED = new Set(['src', 'lib', 'app', 'packages', 'domains', 'tests', 'test', 'config', '.verity-mind']);
 
 export function validateRenderedConfig(model: InternalConfigModel, ignore: string[]): ConfigIssue[] {
   const issues: ConfigIssue[] = [];

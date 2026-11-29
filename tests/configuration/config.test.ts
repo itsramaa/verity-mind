@@ -1,13 +1,20 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CursorConfigRenderer } from '../../src/adapters/cursor/renderer.js';
 import { GenericConfigRenderer } from '../../src/adapters/generic/renderer.js';
 import { parseRuleFile } from '../../src/configuration/builder.js';
 import { isNoChange, lineDiff } from '../../src/configuration/diff.js';
-import { contributedIgnorePatterns, mergeIgnore, ownershipAfterMerge, upsertSection } from '../../src/configuration/merge.js';
+import { planConfiguration } from '../../src/configuration/manager.js';
+import { contributedIgnorePatterns, mergeIgnore, ownershipAfterMerge, upsertSection, upsertSections, makeSectionStart, makeSectionEnd } from '../../src/configuration/merge.js';
+import { resolveConfigurationManagement } from '../../src/configuration/modes.js';
 import { classifyOwnership } from '../../src/configuration/ownership.js';
 import { renderMdc } from '../../src/configuration/renderer.js';
 import type { InternalConfigModel } from '../../src/configuration/model.js';
 import { validateRenderedConfig, hasBlockingIssues } from '../../src/configuration/validator.js';
+import { createContext } from '../../src/core/context.js';
+import { repoRoot } from '../helpers.js';
 
 function model(overrides: Partial<InternalConfigModel> = {}): InternalConfigModel {
   return {
@@ -42,18 +49,52 @@ describe('mergeIgnore', () => {
 });
 
 describe('upsertSection', () => {
-  it('appends a section to a user document', () => {
-    const result = upsertSection('# My notes\nkeep me\n', 'OUR CONTENT');
+  it('appends a section to a user document (per-rule fence)', () => {
+    const result = upsertSection('# My notes\nkeep me\n', 'core', 'OUR CONTENT');
     expect(result).toContain('keep me');
     expect(result).toContain('OUR CONTENT');
+    expect(result).toContain('<!-- __verityMind:start:core v1 -->');
   });
 
   it('replaces our previous section instead of stacking duplicates', () => {
-    const first = upsertSection(null, 'v1');
-    const second = upsertSection(first, 'v2');
+    const first = upsertSection(null, 'core', 'body-v1');
+    const second = upsertSection(first, 'core', 'body-v2');
     expect(second.match(/__verityMind:start/g)).toHaveLength(1);
-    expect(second).toContain('v2');
-    expect(second).not.toContain('v1');
+    expect(second).toContain('body-v2');
+    expect(second).not.toContain('body-v1');
+  });
+
+  it('creates a per-rule fence with version', () => {
+    const result = upsertSection(null, 'core', 'Rule body', '1');
+    expect(result).toContain('<!-- __verityMind:start:core v1 -->');
+    expect(result).toContain('Rule body');
+    expect(result).toContain('<!-- __verityMind:end:core -->');
+  });
+
+  it('replaces a specific rule section without affecting others', () => {
+    const sections = new Map([
+      ['core', { body: 'Core rule', version: '1' }],
+      ['verity-verification', { body: 'Verification rule', version: '1' }],
+    ]);
+    let doc = upsertSections(null, sections);
+    expect(doc).toContain('Core rule');
+    expect(doc).toContain('Verification rule');
+    
+    // Replace only core rule
+    const newSections = new Map([['core', { body: 'Updated core', version: '2' }]]);
+    doc = upsertSections(doc, newSections);
+    expect(doc).toContain('Updated core');
+    expect(doc).toContain('Verification rule');
+    expect(doc).not.toContain('Core rule');
+  });
+
+  it('migrates legacy fence to per-rule on first write', () => {
+    const legacy = '# My notes\n<!-- __verityMind:start -->\nOld content\n<!-- __verityMind:end -->\n';
+    const result = upsertSection(legacy, 'core', 'New core');
+    // Legacy section should be replaced
+    expect(result).not.toContain('Old content');
+    expect(result).toContain('New core');
+    expect(result).toContain('<!-- __verityMind:start:core v1 -->');
   });
 });
 
@@ -77,13 +118,16 @@ describe('diffs and ownership', () => {
 });
 
 describe('renderers', () => {
-  it('cursor renders .mdc with frontmatter and a .cursorignore', () => {
+  it('cursor renders .mdc with frontmatter, a .cursorignore, and an AGENTS.md baseline', () => {
     const renderer = new CursorConfigRenderer();
     const files = renderer.render(model());
     const mdc = files.find((file) => file.path.endsWith('.mdc'));
     expect(mdc?.content).toContain('description: core discipline');
     expect(mdc?.content).toContain('alwaysApply: true');
     expect(files.find((file) => file.path === '.cursorignore')?.strategy).toBe('merge-union');
+    const agents = files.find((file) => file.path === 'AGENTS.md');
+    expect(agents?.strategy).toBe('upsert-section');
+    expect(renderer.hasInstructions).toBe(true);
   });
 
   it('generic renders an AGENTS.md and no ignore file', () => {
@@ -96,6 +140,37 @@ describe('renderers', () => {
   it('renderMdc collapses the description to one line', () => {
     const content = renderMdc({ name: 'x', description: 'a  b', globs: [], alwaysApply: false, body: 'body' });
     expect(content).toContain('description: a b');
+  });
+});
+
+describe('AGENTS.md consent', () => {
+  it('merges into an existing user AGENTS.md without overwriting it, and flags consent', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'vm-agents-'));
+    writeFileSync(path.join(dir, 'AGENTS.md'), '# My notes\nkeep me\n');
+    const ctx = createContext({ home: dir, projectRoot: dir, packageRoot: repoRoot(), interactive: false, assumeYes: true });
+    const outcome = await planConfiguration(ctx, dir, new CursorConfigRenderer(), model(), resolveConfigurationManagement({ mode: 'manual' }), {
+      dryRun: false,
+      assumeYes: true,
+      interactive: false,
+    });
+    const agents = outcome.proposals.find((proposal) => proposal.relPath === 'AGENTS.md');
+    expect(agents?.requiresConsent).toBe(true);
+    expect(agents?.destructive).toBe(false);
+    expect(agents?.proposed).toContain('keep me');
+    expect(agents?.proposed).toContain('__verityMind:start:core');
+  });
+
+  it('does not apply a consent file without an explicit yes', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'vm-agents-'));
+    writeFileSync(path.join(dir, 'AGENTS.md'), '# My notes\nkeep me\n');
+    const ctx = createContext({ home: dir, projectRoot: dir, packageRoot: repoRoot(), interactive: false, assumeYes: false });
+    const outcome = await planConfiguration(ctx, dir, new CursorConfigRenderer(), model(), resolveConfigurationManagement({ mode: 'manual' }), {
+      dryRun: false,
+      assumeYes: false,
+      interactive: false,
+    });
+    const agents = outcome.proposals.find((proposal) => proposal.relPath === 'AGENTS.md');
+    expect(agents?.willApply).toBe(false);
   });
 });
 

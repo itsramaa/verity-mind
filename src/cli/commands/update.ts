@@ -2,12 +2,14 @@ import { confirm, isCancel } from '@clack/prompts';
 import { AbortedError, VerityError } from '../../core/errors.js';
 import { detectAdapters, requireSelection } from '../../core/discovery.js';
 import { applyInstallPlan, buildInstallPlan } from '../../core/installer.js';
+import { withScopeLock } from '../../core/lock.js';
 import { loadManifest, manifestFile } from '../../core/manifest.js';
 import { migrateManifest } from '../../core/migration.js';
 import { componentsFor } from '../../core/registry.js';
 import type { InstallContext } from '../../core/context.js';
 import type { PlannedOp } from '../../core/installer.js';
 import { shortenPath } from './install.js';
+import { syncScannerConfig } from '../../intelligence/update-scanners.js';
 
 export interface UpdateResult {
   command: 'update';
@@ -24,6 +26,12 @@ export interface UpdateResult {
   /** How many manifest schema migrations were applied. */
   schemaMigrated: number;
   messages: string[];
+  /** Scanner config sync result (project scope only). */
+  scannerSync?: {
+    updated: boolean;
+    languages: string[];
+    testFrameworks: string[];
+  };
 }
 
 /**
@@ -36,74 +44,100 @@ export interface UpdateResult {
  */
 export async function updateCommand(ctx: InstallContext): Promise<UpdateResult> {
   const file = manifestFile(ctx, ctx.scope);
-  const manifest = await loadManifest(file);
-  if (manifest === null) {
-    throw new VerityError('NOT_INSTALLED', 'Nothing is installed in this scope, so there is nothing to update.', {
-      exitCode: 3,
-      hint: `Run \`verity-mind install${ctx.scope === 'project' ? ' --project' : ' --global'}\` first.`,
-    });
-  }
 
-  const { manifest: migrated, applied } = migrateManifest(manifest);
+  const run = async (): Promise<UpdateResult> => {
+    const manifest = await loadManifest(file);
+    if (manifest === null) {
+      throw new VerityError('NOT_INSTALLED', 'Nothing is installed in this scope, so there is nothing to update.', {
+        exitCode: 3,
+        hint: `Run \`verity-mind install${ctx.scope === 'project' ? ' --project' : ' --global'}\` first.`,
+      });
+    }
 
-  const report = await detectAdapters(ctx);
-  const adapters = requireSelection(report, 'update');
+    const { manifest: migrated, applied } = migrateManifest(manifest);
 
-  const components = componentsFor(ctx.withHooks);
-  const plan = await buildInstallPlan(ctx, adapters, migrated, components);
-  const messages: string[] = [];
+    const report = await detectAdapters(ctx);
+    const adapters = requireSelection(report, 'update');
 
-  for (const conflict of plan.conflicts) {
-    messages.push(`Skipped ${shortenPath(conflict.target, ctx.home)}: ${conflict.reason}`);
-  }
-  for (const merge of plan.hookMerges) {
-    if (merge.conflict) messages.push(`Hook: ${merge.reason}`);
-  }
+    const components = componentsFor(ctx.withHooks);
+    const plan = await buildInstallPlan(ctx, adapters, migrated, components);
+    const messages: string[] = [];
 
-  if (!ctx.dryRun && !ctx.assumeYes && ctx.interactive && plan.mutates) {
-    const proceed = await confirm({
-      message: `Apply update to ${plan.counts.create + plan.counts.update} file(s)?`,
-      active: 'yes',
-      inactive: 'no',
-    });
-    if (isCancel(proceed)) throw new AbortedError('Prompt cancelled.');
-    if (proceed !== true) throw new AbortedError();
-  }
+    for (const conflict of plan.conflicts) {
+      messages.push(`Skipped ${shortenPath(conflict.target, ctx.home)}: ${conflict.reason}`);
+    }
+    for (const merge of plan.hookMerges) {
+      if (merge.conflict) messages.push(`Hook: ${merge.reason}`);
+    }
 
-  if (ctx.dryRun) {
+    if (!ctx.dryRun && !ctx.assumeYes && ctx.interactive && plan.mutates) {
+      const proceed = await confirm({
+        message: `Apply update to ${plan.counts.create + plan.counts.update} file(s)?`,
+        active: 'yes',
+        inactive: 'no',
+      });
+      if (isCancel(proceed)) throw new AbortedError('Prompt cancelled.');
+      if (proceed !== true) throw new AbortedError();
+    }
+
+    if (ctx.dryRun) {
+      // Dry run: detect but don't write scanner config
+      let scannerSync: UpdateResult['scannerSync'];
+      if (ctx.scope === 'project') {
+        const syncResult = await syncScannerConfig(ctx);
+        scannerSync = { updated: false, languages: syncResult.languages, testFrameworks: syncResult.testFrameworks };
+      }
+      return {
+        command: 'update',
+        exitCode: 0,
+        scope: ctx.scope,
+        adapters: adapters.map((adapter) => adapter.id),
+        dryRun: true,
+        counts: plan.counts,
+        conflicts: plan.conflicts,
+        written: 0,
+        hooksMerged: 0,
+        hookConflicts: plan.hookMerges.filter((merge) => merge.conflict).length,
+        backupId: null,
+        schemaMigrated: applied.length,
+        messages,
+        scannerSync,
+      };
+    }
+
+    const records = report.all.map((entry) => entry.record);
+    const result = await applyInstallPlan(ctx, plan, migrated, records, applied.length > 0);
+
+    // Sync scanner config (project scope only)
+    let scannerSync: UpdateResult['scannerSync'];
+    if (ctx.scope === 'project') {
+      const syncResult = await syncScannerConfig(ctx);
+      scannerSync = { updated: syncResult.updated, languages: syncResult.languages, testFrameworks: syncResult.testFrameworks };
+      if (syncResult.updated) {
+        messages.push(`Scanner config updated: ${syncResult.languages.length} language(s), ${syncResult.testFrameworks.length} test framework(s) detected.`);
+      }
+    }
+
     return {
       command: 'update',
-      exitCode: 0,
+      exitCode: result.conflicts.length > 0 && !ctx.force ? 4 : 0,
       scope: ctx.scope,
       adapters: adapters.map((adapter) => adapter.id),
-      dryRun: true,
+      dryRun: false,
       counts: plan.counts,
-      conflicts: plan.conflicts,
-      written: 0,
-      hooksMerged: 0,
-      hookConflicts: plan.hookMerges.filter((merge) => merge.conflict).length,
-      backupId: null,
+      conflicts: result.conflicts,
+      written: result.written.length,
+      hooksMerged: result.hooksMerged.length,
+      hookConflicts: result.hookConflicts.length,
+      backupId: result.backupId,
       schemaMigrated: applied.length,
       messages,
+      scannerSync,
     };
-  }
-
-  const records = report.all.map((entry) => entry.record);
-  const result = await applyInstallPlan(ctx, plan, migrated, records, applied.length > 0);
-
-  return {
-    command: 'update',
-    exitCode: result.conflicts.length > 0 && !ctx.force ? 4 : 0,
-    scope: ctx.scope,
-    adapters: adapters.map((adapter) => adapter.id),
-    dryRun: false,
-    counts: plan.counts,
-    conflicts: result.conflicts,
-    written: result.written.length,
-    hooksMerged: result.hooksMerged.length,
-    hookConflicts: result.hookConflicts.length,
-    backupId: result.backupId,
-    schemaMigrated: applied.length,
-    messages,
   };
+
+  // Serialise the manifest read-modify-write so two concurrent updates cannot
+  // clobber each other. Dry runs touch nothing, so they skip the lock.
+  if (ctx.dryRun) return run();
+  return withScopeLock(ctx, run);
 }

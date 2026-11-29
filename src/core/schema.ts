@@ -104,7 +104,7 @@ export const BackupIndexSchema = z.looseObject({
 
 export type BackupIndex = z.infer<typeof BackupIndexSchema>;
 
-/** Project intelligence config files seeded from `templates/.engineering`. */
+/** Project intelligence config files seeded from `templates/.verity-mind`. */
 export const EngineeringConfigSchema = z.looseObject({
   version: z.number().int().positive(),
   /**

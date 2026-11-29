@@ -12,12 +12,14 @@ jobs:
     permissions:
       id-token: write # npm provenance
       contents: read
+    env:
+      # Job-level so BOTH the token check and the publish step can read it.
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          registry: npm
           cache: npm
       - run: npm ci
 
@@ -43,11 +45,9 @@ jobs:
       - name: Ensure NPM_TOKEN is present
         run: |
           if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::secrets.NPM_TOKEN is not set. Add an npm access token (Classic, read-write, with 2FA or the 'Provenance' scope) under repo Settings → Secrets and variables → Actions → NPM_TOKEN, then re-run this workflow."
+            echo "::error::secrets.NPM_TOKEN is not set. Add an npm access token under repo Settings → Secrets and variables → Actions → NPM_TOKEN, then re-run this workflow."
             exit 1
           fi
 
       - name: Publish to npm
         run: npm publish --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

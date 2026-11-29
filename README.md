@@ -272,6 +272,7 @@ verity-mind status
 | `--yes`, `-y`     | Skip interactive confirmations where safe.               |
 | `--no-backup`     | Disable backups. Use with care.                          |
 | `--agent <id>`    | Target a specific agent adapter.                         |
+| `--components <ids>` | Comma-separated component ids to install, skipping the prompt (e.g. `skill:verity-mind,rule:verity-core,template:engineering`). |
 | `--json`          | Emit machine-readable output.                            |
 | `--verbose`, `-v` | Show additional diagnostic output.                       |
 | `--with-hooks`    | Merge checkpoint hook entries into the agent hooks file. |
@@ -290,6 +291,7 @@ verity-mind status
 | `--yes`, `-y`     | Skip interactive confirmations where safe.               |
 | `--no-backup`     | Disable backups. Use with care.                          |
 | `--agent <id>`    | Target a specific agent adapter.                         |
+| `--components <ids>` | Comma-separated component ids to install, skipping the prompt (e.g. `skill:verity-mind,rule:verity-core,template:engineering`). |
 | `--json`          | Emit machine-readable output.                            |
 | `--verbose`, `-v` | Show additional diagnostic output.                       |
 | `--with-hooks`    | Merge checkpoint hook entries into the agent hooks file. |

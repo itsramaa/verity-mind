@@ -119,6 +119,7 @@ async function dispatch(
       return installCommand(ctx, {
         scopeExplicit: options.scope !== undefined,
         agentExplicit: options.agents.length > 0,
+        components: options.components,
       });
     case 'update':
       return updateCommand(ctx);
@@ -339,6 +340,7 @@ function printHelp(_ctx: InstallContext, version: string): void {
     '      --full         init: run every pipeline stage',
     '      --compact      init: run mandatory stages only (default)',
     '      --mode <m>     init management mode: auto | manual | off',
+    '      --components <ids>  install: comma-separated component ids (skip the prompt)',
     '      --risk-level <L>  goal risk level: L1 | L2 | L3 (default L2)',
     '      --domains <d>  goal affected domains, comma-separated (required)',
     '  -v, --verbose      Show debug lines',

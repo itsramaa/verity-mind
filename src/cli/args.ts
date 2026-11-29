@@ -32,6 +32,8 @@ export interface CliOptions {
   full: boolean;
   compact: boolean;
   mode?: string;
+  /** Install component filter (comma-separated component ids). */
+  components?: string;
   /** Goal command flags. */
   riskLevel?: string;
   domains?: string;
@@ -63,6 +65,8 @@ const OPTION_SPECS: Record<string, BoolSpec | StringSpec> = {
   full: { type: 'boolean' },
   compact: { type: 'boolean' },
   mode: { type: 'string' },
+  // Install component filter
+  components: { type: 'string' },
   // Goal command flags
   'risk-level': { type: 'string' },
   domains: { type: 'string' },
@@ -121,6 +125,7 @@ export function parseCliArgs(argv: string[]): ParsedCli {
       full: Boolean(values.full),
       compact: Boolean(values.compact),
       mode: typeof values.mode === 'string' ? values.mode : undefined,
+      components: typeof values.components === 'string' ? values.components : undefined,
       riskLevel: typeof values['risk-level'] === 'string' ? values['risk-level'] : undefined,
       domains: typeof values.domains === 'string' ? values.domains : undefined,
     },

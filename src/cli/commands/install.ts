@@ -1,11 +1,11 @@
 import { confirm, isCancel } from '@clack/prompts';
 import type { AgentAdapter } from '../../adapters/index.js';
-import { AbortedError, VerityError } from '../../core/errors.js';
+import { AbortedError, UsageError, VerityError } from '../../core/errors.js';
 import { detectAdapters, requireSelection } from '../../core/discovery.js';
 import { applyInstallPlan, buildInstallPlan, type PlannedOp } from '../../core/installer.js';
 import { withScopeLock } from '../../core/lock.js';
 import { loadManifest, manifestFile, emptyManifest } from '../../core/manifest.js';
-import { componentsFor, type Component } from '../../core/registry.js';
+import { COMPONENTS, componentsFor, type Component } from '../../core/registry.js';
 import type { InstallContext } from '../../core/context.js';
 import { promptAgents, promptComponents, promptScope } from './install-prompt.js';
 
@@ -14,6 +14,8 @@ export interface InstallFlags {
   scopeExplicit?: boolean;
   /** True when the user explicitly passed `--agent`. */
   agentExplicit?: boolean;
+  /** A comma-separated component id list from `--components`. */
+  components?: string;
 }
 
 export interface InstallResult {
@@ -59,10 +61,14 @@ export async function installCommand(ctx: InstallContext, flags?: InstallFlags):
       report = await detectAdapters(active);
     }
     adapters = flags?.agentExplicit ? requireSelection(report, 'install') : await promptAgents(report);
-    components = await promptComponents(active.withHooks);
+    components =
+      flags?.components !== undefined
+        ? resolveComponents(flags.components)
+        : await promptComponents(active.withHooks);
   } else {
     adapters = requireSelection(report, 'install');
-    components = componentsFor(active.withHooks);
+    components =
+      flags?.components !== undefined ? resolveComponents(flags.components) : componentsFor(active.withHooks);
   }
 
   const run = async (): Promise<InstallResult> => {
@@ -146,6 +152,27 @@ export async function installCommand(ctx: InstallContext, flags?: InstallFlags):
 export function shortenPath(target: string, home: string): string {
   if (target.startsWith(home)) return `~${target.slice(home.length)}`;
   return target;
+}
+
+/** Resolve a comma-separated `--components` list, or fail with the valid ids. */
+function resolveComponents(spec: string): Component[] {
+  const ids = spec
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0);
+  const valid = COMPONENTS.map((component) => component.id).join(', ');
+  if (ids.length === 0) {
+    throw new UsageError('--components was empty.', `Valid ids: ${valid}.`);
+  }
+  const resolved: Component[] = [];
+  for (const id of ids) {
+    const component = COMPONENTS.find((entry) => entry.id === id);
+    if (component === undefined) {
+      throw new UsageError(`Unknown component "${id}".`, `Valid ids: ${valid}.`);
+    }
+    resolved.push(component);
+  }
+  return resolved;
 }
 
 /** Compact name for use in the confirm prompt. */

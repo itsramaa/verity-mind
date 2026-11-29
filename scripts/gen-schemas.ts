@@ -74,7 +74,11 @@ function main(): void {
 
     if (checkOnly) {
       const existing = existsSync(target) ? readFileSync(target, 'utf8') : null;
-      if (existing !== rendered) {
+      // Compare line-ending- and BOM-insensitively: a CRLF checkout (Windows CI)
+      // must not read as "drifted" against the LF the generator produces.
+      const existingNormalized =
+        existing === null ? null : existing.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+      if (existingNormalized !== rendered) {
         drifted = true;
         process.stderr.write(`[gen:schemas] out of date: ${def.file}\n`);
       }

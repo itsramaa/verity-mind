@@ -1,0 +1,3 @@
+# Keep generated JSON Schemas byte-stable across platforms so the CI
+# `check:schemas` drift test is not fooled by CRLF/LF checkout differences.
+assets/schemas/*.json text eol=lf

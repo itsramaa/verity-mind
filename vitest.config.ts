@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
+    // Load the gitignored `.env.test` into process.env before any test runs.
+    setupFiles: ['tests/setup-env.ts'],
     environment: 'node',
     testTimeout: 30_000,
     hookTimeout: 30_000,

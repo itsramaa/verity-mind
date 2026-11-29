@@ -107,9 +107,9 @@ export const COMPONENTS: readonly Component[] = [
     installName: 'lifecycle.patch.json',
     nests: true,
     ownership: 'owned',
-    enabledByDefault: false,
+    enabledByDefault: true,
     description:
-      'Checkpoint hook entries, merged into the agent hooks file (never overwritten, only appended). Off by default; opt in with --with-hooks.',
+      'Checkpoint hook entries, merged into the agent hooks file (never overwritten, only appended; backed up first).',
   },
 ];
 
@@ -120,12 +120,12 @@ export const DEFAULT_COMPONENTS: readonly Component[] = COMPONENTS.filter(
 /**
  * The component set for a single invocation.
  *
- * Hooks are opt-in: they edit a shared agent config file, so they only take
- * effect when the user passes `--with-hooks`, and then only the merge-safe
- * entries are added - never a wholesale rewrite.
+ * Every component is enabled by default - including the hooks, whose merge is
+ * append-only and backed up, so enabling them cannot drop user content. The
+ * `--with-hooks` flag is kept for backwards compatibility and is now a no-op.
  */
-export function componentsFor(withHooks: boolean): readonly Component[] {
-  return COMPONENTS.filter((component) => component.enabledByDefault || (withHooks && component.kind === 'hook'));
+export function componentsFor(_withHooks: boolean): readonly Component[] {
+  return COMPONENTS.filter((component) => component.enabledByDefault);
 }
 
 export function findComponent(id: string): Component | undefined {

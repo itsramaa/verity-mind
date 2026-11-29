@@ -8,10 +8,14 @@
 
 Beyond code generation, toward engineering intelligence.
 
-[![version](https://img.shields.io/badge/version/0.2.0?style=flat-square&color=informational)](https://github.com/itsramaa/verity-mind)
-[![node](https://img.shields.io/badge/node/22.12.0%2B?style=flat-square&color=blue)](https://nodejs.org/)
+[![release](https://img.shields.io/github/v/release/itsramaa/verity-mind?style=flat-square&color=informational)](https://github.com/itsramaa/verity-mind/releases)
 [![license](https://img.shields.io/badge/license/ISC?style=flat-square&color=green)](./LICENSE)
-[![release](https://img.shields.io/github/v/release/itsramaa/verity-mind?style=flat-square&color=orange)](https://github.com/itsramaa/verity-mind/releases)
+[![node](https://img.shields.io/badge/node/22.12.0%2B?style=flat-square&color=blue)](https://nodejs.org/)
+[![ci](https://img.shields.io/github/actions/workflow/itsramaa/verity-mind/ci.yml?style=flat-square&label=ci)](https://github.com/itsramaa/verity-mind/actions)
+[![agent](https://img.shields.io/badge/agent/cursor?style=flat-square&color=teal)](https://cursor.com)
+[![language](https://img.shields.io/badge/language/typescript?style=flat-square&color=3178c6)](https://www.typescriptlang.org/)
+[![stars](https://img.shields.io/github/stars/itsramaa/verity-mind?style=flat-square&color=yellow)](https://github.com/itsramaa/verity-mind/stargazers)
+[![forks](https://img.shields.io/github/forks/itsramaa/verity-mind?style=flat-square&color=orange)](https://github.com/itsramaa/verity-mind/forks)
 
 <br>
 
@@ -54,9 +58,29 @@ understand, reason, and prove.
 
 **Table of contents**
 
-[Why](#why-verity-mind) · [Seven rules](#what-it-enforces) · [The shift](#the-shift-at-a-glance) · [Capabilities](#capabilities) · [Install](#install) · [Commands](#commands) · [Config](#agent-configuration) · [Scripts](#deterministic-scripts) · [Runtime](#task-and-checkpoint-runtime) · [On disk](#what-it-puts-on-disk) · [Dev](#development) · [Layout](#repository-layout)
+[Why](#why-verity-mind) · [How it works](#how-it-works) · [Seven rules](#what-it-enforces) · [The shift](#the-shift-at-a-glance) · [Capabilities](#capabilities) · [Install](#install) · [Commands](#commands) · [Config](#agent-configuration) · [Scripts](#deterministic-scripts) · [Runtime](#task-and-checkpoint-runtime) · [On disk](#what-it-puts-on-disk) · [Dev](#development) · [Layout](#repository-layout)
 
 </div>
+
+---
+
+## How it works
+
+Every request moves through the same loop. Nothing is skipped, and nothing is
+claimed without evidence:
+
+```mermaid
+flowchart LR
+  U[Understand] --> R[Reuse]
+  R --> C[Challenge]
+  C --> E[Evidence]
+  E --> V[Verify]
+  V --> P[Persist]
+  P --> U
+```
+
+A request classifies to one intent, that intent points at the right reference
+and the right scripts, and the result is a verdict you can reproduce.
 
 ---
 

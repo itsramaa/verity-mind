@@ -53,24 +53,31 @@ jobs:
       - name: Configure npm registry auth
         run: npm config set //registry.npmjs.org/:_authToken "$NODE_AUTH_TOKEN"
 
-      # New packages under a "staging required" policy can only be STAGED, not
-      # published live. Existing live packages publish normally.
+      # Under a "staging required" policy a new version can only be STAGED, not
+      # published live; a human promotes it in the npm dashboard afterward.
+      # The live/not-live checks MUST use `curl -f` - without it curl exits 0
+      # on a 404, so the check is always true and the step bails before doing
+      # anything.
       - name: Publish to npm
         run: |
           name=$(node -p "require('./package.json').name")
           version=$(node -p "require('./package.json').version")
 
           # 1) This exact version is already live -> nothing to do.
-          if curl -s -o /dev/null "https://registry.npmjs.org/${name}/${version}"; then
+          if curl -sf -o /dev/null "https://registry.npmjs.org/${name}/${version}"; then
             echo "::warning::${name}@${version} is already published live. Bump the version in package.json to publish again."
             exit 1
           fi
 
-          # 2) The package exists but this version is not live -> it is STAGED.
+          # 2) The package exists but this version is not live -> stage it, then
+          #    it must be promoted in the npm dashboard. (A fresh version of an
+          #    existing package is not in the public registry until staged.)
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://registry.npmjs.org/${name}")
           if [ "$code" = "200" ]; then
-            echo "::warning::${name} exists on the registry, but ${version} is not live yet. It is STAGED. Do not re-run - instead promote it in the npm dashboard: https://www.npmjs.com/package/${name}. After it is live, bump the version and re-run for the next release."
-            exit 1
+            echo "::info::Staging ${name}@${version} (new version of an existing package)."
+            npm stage publish --provenance --access public
+            echo "::warning::${name}@${version} was STAGED, not live. Promote it in the npm dashboard to make it public: https://www.npmjs.com/package/${name}"
+            exit 0
           fi
 
           # 3) Brand-new package -> stage the first version.

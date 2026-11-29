@@ -56,4 +56,4 @@ jobs:
         run: npm config set //registry.npmjs.org/:_authToken "$NODE_AUTH_TOKEN"
 
       - name: Publish to npm
-        run: npm publish --provenance
+        run: npm publish --provenance --access public

@@ -7,18 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-11-29
+## [0.1.0] - 2026-11-29
 
 ### Added
 
+- TypeScript CLI published as the `verity-mind` npm package.
+- `install`, `update`, `uninstall`, `status`, and `doctor` commands.
+- Global and project installation scopes.
+- Cursor adapter (skills, rules, hooks) and generic Agent Skills adapter.
+- Ownership manifest so uninstall only removes files VERITY MIND installed.
+- Timestamped backups taken before any file is overwritten.
+- `--dry-run` plan output that touches nothing, and non-zero exit codes for conflicts.
+- Merge-safe `hooks.json` handling: `--with-hooks` appends VERITY MIND's marked
+  entries into the agent hooks file, never rewrites it, backs it up first, and
+  `uninstall` strips exactly the entries that were added.
+- SQLite-backed task and checkpoint runtime via built-in `node:sqlite`
+  (`~/.verity-mind/runtime.db`), with `checkpoint` and `task list|show|start`
+  commands - no native dependency, so the same install works cross-platform.
+- Generated JSON Schemas shipped in `assets/schemas`.
+- `/verity` skill payload: `SKILL.md`, on-demand references, rules, hook template.
+- `templates/.verity-mind` project intelligence scaffold with `UNKNOWN` placeholders.
 - Agent configuration management: an internal model rendered per-adapter
   (Cursor `.mdc` + `.cursorignore`, generic `AGENTS.md`, OpenCode `.ignore`),
   with `auto` / `manual` / `off` management modes, safe merge of shared files,
   and a pre-write diff.
 - `verity-mind init` with `--full` / `--compact` depth and `--mode` selection.
-- Skill `scripts/`: seven self-contained, node-runnable checks (environment,
-  scanner, change detection, knowledge validation, verification runner,
-  git safety, completion checker).
+- Skill `scripts/`: ten self-contained, node-runnable checks (environment,
+  scanner, change detection, knowledge validation, verification runner, git
+  safety, completion checker, dead-code, duplication, stale-test).
 - Shared `core/shared` process runner + output used by the CLI and probes.
 - Closed skill-script registry and Node launch adapter in `core/shared`, so a
   host runs a known script by name only - never an arbitrary path - and reads
@@ -48,9 +64,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Extended `lifecycle.md` with multi-agent guidance: provenance, lock,
   `git-safety-checker` before write, one-primary-writer rule.
 - Lock test: concurrent serialization, stale reclaim, timeout.
-
-### Added
-
 - `verity-mind goal` command: strategic goal records (`--risk-level`, `--domains`)
   persisted to the runtime store, routed from `/verity goal`.
 - Scanner config system: `.verity-mind/config/scanners.yml` managed by
@@ -64,37 +77,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skill renamed from `eng` to `verity-mind`; the command prefix is now
   `/verity` instead of `/eng`.
 - Project intelligence scaffold renamed from `.engineering/` to `.verity-mind/`,
-  unified with the per-project runtime directory (both scaffold and
-  `manifest.json` live under `.verity-mind/`; a scaffold `.gitignore` keeps
-  runtime files out of version control).
+  unified with the project runtime directory. Both the committed scaffold and
+  the per-project `manifest.json` now live under `<project>/.verity-mind/`;
+  a shipped scaffold `.gitignore` keeps the runtime files (`manifest.json`,
+  `backups/`, `runtime.db`) out of version control while the scaffold itself
+  is committed.
 - AGENTS.md is now a baseline for every adapter, not just generic.
 - `SCRIPT_REGISTRY` extended from 7 to 10 scripts (added the three hygiene
   scanners).
-- `SCRIPT_REGISTRY` now includes the three hygiene scanners.
-- Project intelligence scaffold renamed from `.engineering/` to
-  `.verity-mind/`, unified with the project runtime directory. Both the
-  committed scaffold and the per-project `manifest.json` now live under
-  `<project>/.verity-mind/`; a shipped scaffold `.gitignore` keeps the
-  runtime files (`manifest.json`, `backups/`, `runtime.db`) out of version
-  control while the scaffold itself is committed.
-
-## [0.1.0] - 2026-11-28
-
-### Added
-
-- TypeScript CLI published as the `verity-mind` npm package.
-- `install`, `update`, `uninstall`, `status`, and `doctor` commands.
-- Global and project installation scopes.
-- Cursor adapter (skills, rules, hooks) and generic Agent Skills adapter.
-- Ownership manifest so uninstall only removes files VERITY MIND installed.
-- Timestamped backups taken before any file is overwritten.
-- `--dry-run` plan output that touches nothing, and non-zero exit codes for conflicts.
-- Merge-safe `hooks.json` handling: `--with-hooks` appends VERITY MIND's marked
-  entries into the agent hooks file, never rewrites it, backs it up first, and
-  `uninstall` strips exactly the entries that were added.
-- SQLite-backed task and checkpoint runtime via built-in `node:sqlite`
-  (`~/.verity-mind/runtime.db`), with `checkpoint` and `task list|show|start`
-  commands - no native dependency, so the same install works cross-platform.
-- Generated JSON Schemas shipped in `assets/schemas`.
-- `/verity` skill payload: `SKILL.md`, on-demand references, rules, hook template.
-- `templates/.verity-mind` project intelligence scaffold with `UNKNOWN` placeholders.

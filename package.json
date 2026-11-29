@@ -1,6 +1,6 @@
 {
   "name": "verity-mind",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "description": "Engineering intelligence layer for AI coding agents. Installer CLI for VERITY MIND skills, rules, and hooks.",
   "keywords": [
     "ai",

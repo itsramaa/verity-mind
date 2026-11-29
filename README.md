@@ -651,15 +651,31 @@ node bin/verity-mind.mjs doctor
 
 ## Roadmap
 
-The following is a placeholder for the public project roadmap. Keep it synchronized with actual GitHub Issues and milestones.
+**Shipped**
 
-- [ ] Publish real installation and workflow screenshots.
-- [ ] Document supported agent adapters and their compatibility.
-- [ ] Expand integration discovery documentation.
-- [ ] Publish examples of project-intelligence records.
-- [ ] Maintain release notes and compatibility information.
+- [x] Installer CLI: `install`, `update`, `uninstall`, `status`, `doctor`
+- [x] `/verity` skill with nine capabilities, intent-based routing, and on-demand references
+- [x] Ten deterministic scripts (env, scanner, change, knowledge, verification, git-safety, completion, dead-code, duplication, stale-test)
+- [x] SQLite task, checkpoint, and goal runtime
+- [x] Scanner config (`.verity-mind/config/scanners.yml`) synced by `update`
+- [x] Per-rule, versioned `AGENTS.md` fences with legacy migration
 
-> Roadmap items are planning placeholders, not claims that these features are already implemented.
+**Next**
+
+- [ ] Publish to npm and ship via `npx verity-mind`
+- [ ] Real installation and workflow screenshots
+- [ ] Document supported agent adapters and their compatibility matrix
+- [ ] Expand integration (MCP / skills) discovery docs
+- [ ] Publish example project-intelligence records
+- [ ] Maintain release notes and compatibility information
+
+**Later**
+
+- [ ] Tree-sitter AST scanning (optional native grammars, graceful regex fallback)
+- [ ] OpenCode install path
+- [ ] More agent adapters
+
+Roadmap items are planning placeholders, kept in sync with GitHub issues and milestones.
 
 ## FAQ
 

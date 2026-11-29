@@ -242,11 +242,16 @@ Run `doctor` first in a new environment. It surfaces missing tools and incompati
   <sub>Diagnose your environment and identify potential setup issues before starting engineering work.</sub>
 </p>
 
-### 3. Initialize agent configuration
+### 3. Initialize the project
 
 ```bash
 verity-mind init --full
 ```
+
+`init` does two things in one step: it seeds the `.verity-mind/` project-intelligence
+scaffold (domains, contracts, config, architecture, decisions — created once if
+absent, never overwriting an existing file), then generates the agent
+configuration (AGENTS.md, rules, ignore file) from the internal model.
 
 For the mandatory stages only:
 
@@ -310,7 +315,7 @@ VERITY MIND separates stateful CLI operations from stateless one-shot checks.
 | ------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | `install`    | Interactively install VERITY MIND: pick scope, agents, and components, then confirm the plan. Refuses where an installation already exists. |
 | `update`     | Reconcile an existing installation with a newer package while preserving user edits and syncing scanner configuration. |
-| `init`       | Generate agent configuration from the internal model. Supports `--full`, `--compact`, and `--mode`.                    |
+| `init`       | Seed the `.verity-mind/` project scaffold (if missing) and generate agent configuration from the internal model. Supports `--full`, `--compact`, and `--mode`. |
 | `goal`       | Create a strategic goal record with risk level and domains.                                                            |
 | `checkpoint` | Record a task checkpoint in the SQLite runtime store.                                                                  |
 | `task`       | Manage task records: `list`, `show <id>`, and `start <id>`.                                                            |

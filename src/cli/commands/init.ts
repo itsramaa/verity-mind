@@ -11,6 +11,10 @@ import { resolveConfigurationManagement, type ConfigurationManagementSettings, t
 import { rendererFor } from '../../configuration/renderers.js';
 import { validateRenderedConfig, hasBlockingIssues } from '../../configuration/validator.js';
 import { ignoreFilePatterns } from '../../configuration/builder.js';
+import { applyInstallPlan, buildInstallPlan } from '../../core/installer.js';
+import { COMPONENTS } from '../../core/registry.js';
+import type { AdapterRecord } from '../../core/schema.js';
+import type { AgentAdapter } from '../../adapters/index.js';
 import type { InstallContext } from '../../core/context.js';
 
 export interface InitArgs {
@@ -32,6 +36,8 @@ export interface InitResult {
   backupId: string | null;
   issues: string[];
   messages: string[];
+  /** Project-intelligence scaffold seeded by this run (project scope). */
+  scaffold: { written: number; present: number };
 }
 
 const EXTRA_IGNORE_CANDIDATES = ['build', 'out', 'coverage', 'node_modules', 'target', 'vendor'];
@@ -68,6 +74,11 @@ export async function initCommand(ctx: InstallContext, args: InitArgs): Promise<
   if (hasBlockingIssues(validation)) {
     throw new UsageError('The generated configuration would exclude project files.', issues.join('; '));
   }
+
+  // `init` initializes the whole project: seed the project-intelligence
+  // scaffold (`.verity-mind/`) if it is missing, then generate agent config.
+  // Seeding is ownership-aware, so an existing file is never overwritten.
+  const scaffold = await seedProjectScaffold(ctx, report.all.map((entry) => entry.record), adapters[0]);
 
   const applyOptions = { dryRun: ctx.dryRun, assumeYes: ctx.assumeYes, interactive: ctx.interactive };
   let appliedTotal = 0;
@@ -127,8 +138,56 @@ export async function initCommand(ctx: InstallContext, args: InitArgs): Promise<
     kept: keptTotal,
     backupId,
     issues,
-    messages: [...appliedMessages(appliedTotal, keptTotal, settings.mode, ctx.dryRun), ...issues.map((issue) => `warning: ${issue}`)],
+    messages: [
+      ...scaffoldMessages(scaffold),
+      ...appliedMessages(appliedTotal, keptTotal, settings.mode, ctx.dryRun),
+      ...issues.map((issue) => `warning: ${issue}`),
+    ],
+    scaffold,
   };
+}
+
+/**
+ * Seed the project-intelligence scaffold (`.verity-mind/`) when it is missing.
+ *
+ * The scaffold is project state, so it always lands in the project directory
+ * (`ctx.projectRoot`) regardless of the agent-config scope. Ownership is `seed`:
+ * files are created once if absent, and an existing file is left untouched.
+ */
+async function seedProjectScaffold(
+  ctx: InstallContext,
+  adapterRecords: readonly AdapterRecord[],
+  adapter: AgentAdapter | undefined,
+): Promise<{ written: number; present: number }> {
+  const template = COMPONENTS.find((component) => component.id === 'template:engineering');
+  if (template === undefined || adapter === undefined) return { written: 0, present: 0 };
+
+  const projectCtx: InstallContext = { ...ctx, scope: 'project' };
+  const file = manifestFile(projectCtx, 'project');
+  const manifest = await loadManifest(file);
+  const plan = await buildInstallPlan(projectCtx, [adapter], manifest, [template]);
+  // `skip` = byte-identical, `seed-skip` = present but user-owned. Both mean the
+  // file already exists and is left alone.
+  const present = plan.ops.filter((op) => op.action === 'skip' || op.action === 'seed-skip').length;
+
+  if (ctx.dryRun) {
+    return { written: plan.ops.filter((op) => op.action === 'create').length, present };
+  }
+
+  const result = await applyInstallPlan(
+    projectCtx,
+    plan,
+    manifest ?? emptyManifest(projectCtx, 'project', adapterRecords),
+    adapterRecords,
+    false,
+  );
+  return { written: result.written.length, present };
+}
+
+function scaffoldMessages(scaffold: { written: number; present: number }): string[] {
+  if (scaffold.written > 0) return [`Seeded the .verity-mind/ project scaffold (${scaffold.written} file(s)).`];
+  if (scaffold.present > 0) return [`Project scaffold already present (${scaffold.present} file(s) kept).`];
+  return [];
 }
 
 /**

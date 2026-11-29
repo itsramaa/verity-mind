@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Interactive `verity-mind install`: choose scope, agent(s), and components,
+  then confirm the concrete plan. Non-interactive runs (`--yes`, CI) keep the
+  detected defaults.
+- `verity-mind install --components <ids>` to select components without the
+  prompt (scripted installs).
+- Postinstall hint: `npm install verity-mind` now prints the next step
+  (`verity-mind install`) without writing any files.
+- `verity-mind init` now seeds the `.verity-mind/` project-intelligence scaffold
+  (domains, contracts, config, architecture, decisions) when it is missing, in
+  addition to generating the agent configuration. Seeding is ownership-aware and
+  never overwrites an existing file.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

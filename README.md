@@ -1,8 +1,10 @@
-# VERITY MIND
+<div align="center">
+
+# ⚖️ VERITY MIND
 
 ### The engineering-intelligence layer for AI coding agents
 
-> Think critically. Engineer deliberately. Prove everything.
+> **Think critically. Engineer deliberately. Prove everything.**
 
 Beyond code generation, toward engineering intelligence.
 
@@ -11,7 +13,11 @@ Beyond code generation, toward engineering intelligence.
 [![license](https://img.shields.io/badge/license/ISC?style=flat-square&color=green)](./LICENSE)
 [![release](https://img.shields.io/github/v/release/itsramaa/verity-mind?style=flat-square&color=orange)](https://github.com/itsramaa/verity-mind/releases)
 
-Run `npx verity-mind install` and your agent reasons instead of guessing.
+<br>
+
+<kbd>npx verity-mind install</kbd> &nbsp;·&nbsp; one command, and your agent reasons instead of guessing
+
+</div>
 
 ---
 
@@ -19,6 +25,8 @@ Run `npx verity-mind install` and your agent reasons instead of guessing.
 
 > **VERITY MIND makes coding agents engineer deliberately and prove their work,
 > not just generate code and call it done.**
+
+<div align="center">
 
 ### TL;DR
 
@@ -29,7 +37,10 @@ Run `npx verity-mind install` and your agent reasons instead of guessing.
 | 🧰 | **What ships** | 10 deterministic scripts, 9 capabilities, a SQLite task/checkpoint runtime. |
 | 📦 | **Trust model** | Backs up before overwriting, records ownership, uninstalls only what it wrote. |
 
-### The story, in three lines
+</div>
+
+<details>
+<summary><b>The story, in three lines</b></summary>
 
 AI agents got very good at producing answers and very bad at knowing whether
 those answers are correct. The more agents you run, the more of your time goes
@@ -37,9 +48,15 @@ to verifying work they already claim is verified. VERITY MIND closes that gap.
 It is not another coder. It is the discipline layer that makes coding agents
 understand, reason, and prove.
 
+</details>
+
+<div align="center">
+
 **Table of contents**
 
 [Why](#why-verity-mind) · [Seven rules](#what-it-enforces) · [The shift](#the-shift-at-a-glance) · [Capabilities](#capabilities) · [Install](#install) · [Commands](#commands) · [Config](#agent-configuration) · [Scripts](#deterministic-scripts) · [Runtime](#task-and-checkpoint-runtime) · [On disk](#what-it-puts-on-disk) · [Dev](#development) · [Layout](#repository-layout)
+
+</div>
 
 ---
 

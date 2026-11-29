@@ -4,12 +4,14 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch: {}
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
       id-token: write # npm provenance
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,10 +20,33 @@ jobs:
           registry: npm
           cache: npm
       - run: npm ci
+
+      # Fail early if a pushed tag does not match the package version, so a
+      # mistagged release never publishes the wrong number.
+      - name: Verify tag matches package version
+        if: github.event_name == 'push'
+        run: |
+          pkg_version=$(node -p "require('./package.json').version")
+          tag_version="${GITHUB_REF_NAME#v}"
+          echo "package.json=$pkg_version  tag=$tag_version"
+          if [ "$pkg_version" != "$tag_version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package version $pkg_version. Bump package.json (and the lockfile) to $tag_version, then re-push the tag."
+            exit 1
+          fi
+
       - run: npm run check:schemas
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+      # A missing token is the most common silent failure. Detect it up front.
+      - name: Ensure NPM_TOKEN is present
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::secrets.NPM_TOKEN is not set. Add an npm access token (Classic, read-write, with 2FA or the 'Provenance' scope) under repo Settings → Secrets and variables → Actions → NPM_TOKEN, then re-run this workflow."
+            exit 1
+          fi
+
       - name: Publish to npm
         run: npm publish --provenance
         env:

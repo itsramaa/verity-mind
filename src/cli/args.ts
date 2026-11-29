@@ -22,6 +22,8 @@ export interface CliOptions {
   verbose: boolean;
   help: boolean;
   version: boolean;
+  /** Force a registry lookup for a newer package version (update / status). */
+  checkForUpdates: boolean;
   /** Task-lifecycle flags (checkpoint / task commands). */
   taskId: string;
   state?: string;
@@ -55,6 +57,7 @@ const OPTION_SPECS: Record<string, BoolSpec | StringSpec> = {
   verbose: { type: 'boolean', short: 'v' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'V' },
+  'check-for-updates': { type: 'boolean' },
   // Runtime / task-lifecycle flags
   'task-id': { type: 'string' },
   state: { type: 'string' },
@@ -117,6 +120,7 @@ export function parseCliArgs(argv: string[]): ParsedCli {
       verbose: Boolean(values.verbose),
       help: Boolean(values.help),
       version: Boolean(values.version),
+      checkForUpdates: Boolean(values['check-for-updates']),
       taskId: typeof values['task-id'] === 'string' ? values['task-id'] : 'default',
       state: typeof values.state === 'string' ? values.state : undefined,
       owner: typeof values.owner === 'string' ? values.owner : undefined,

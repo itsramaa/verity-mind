@@ -1,8 +1,9 @@
 import process from 'node:process';
 import path from 'node:path';
 import { parseCliArgs, type CliOptions, type ParsedCli } from './args.js';
-import { createContext, type ContextOverrides, type InstallContext } from '../core/context.js';
+import { createContext, type ContextOverrides, type InstallContext, type Logger } from '../core/context.js';
 import { packageRootFromModule } from '../core/registry.js';
+import type { UpdateCheck } from '../core/version-check.js';
 import { formatErrorForHumans, UsageError, VerityError } from '../core/errors.js';
 import { emitJson, makeLogger, type OutputTarget } from './output.js';
 import { installCommand, shortenPath, type InstallResult } from './commands/install.js';
@@ -122,11 +123,11 @@ async function dispatch(
         components: options.components,
       });
     case 'update':
-      return updateCommand(ctx);
+      return updateCommand(ctx, { checkForUpdates: options.checkForUpdates });
     case 'uninstall':
       return uninstallCommand(ctx);
     case 'status':
-      return statusCommand(ctx);
+      return statusCommand(ctx, { checkForUpdates: options.checkForUpdates });
     case 'doctor':
       return doctorCommand(ctx, { nodeVersion: process.versions.node, enginesMin: ENGINES_MIN });
     case 'checkpoint':
@@ -167,6 +168,15 @@ function render(ctx: InstallContext, result: AnyCommandResult): void {
   printHuman(ctx, result);
 }
 
+/** Print a "newer version available" hint, when the check ran and found one. */
+function printUpdateCheck(log: Logger, check: UpdateCheck | undefined): void {
+  if (check?.updateAvailable) {
+    log.warn(`A newer version of verity-mind is available: ${check.latest} (you have ${check.installed}).`);
+    log.info(`  ${check.installHint}`);
+    log.info(`  ${check.refreshCommand}`);
+  }
+}
+
 function printHuman(ctx: InstallContext, result: AnyCommandResult): void {
   const log = ctx.logger;
 
@@ -192,6 +202,7 @@ function printHuman(ctx: InstallContext, result: AnyCommandResult): void {
         log.info(`  manifest schema migrated ${result.schemaMigrated} step(s).`);
       }
       for (const message of result.messages) log.warn(message);
+      if ('updateCheck' in result) printUpdateCheck(log, result.updateCheck);
       break;
     }
     case 'uninstall': {
@@ -205,13 +216,14 @@ function printHuman(ctx: InstallContext, result: AnyCommandResult): void {
     case 'status': {
       if (result.manifest === null) {
         log.info('Not installed in this scope.');
-        break;
+      } else {
+        const status = result.manifest;
+        log.info(`Installed ${status.productVersion} in ${status.scope} scope.`);
+        log.info(`  managed files: ${status.managedFiles}, seeds: ${status.seedFiles}, backups: ${status.backups.length}`);
+        if (status.modified.length > 0) log.warn(`  ${status.modified.length} file(s) modified since install.`);
+        if (status.missing.length > 0) log.warn(`  ${status.missing.length} file(s) missing.`);
       }
-      const status = result.manifest;
-      log.info(`Installed ${status.productVersion} in ${status.scope} scope.`);
-      log.info(`  managed files: ${status.managedFiles}, seeds: ${status.seedFiles}, backups: ${status.backups.length}`);
-      if (status.modified.length > 0) log.warn(`  ${status.modified.length} file(s) modified since install.`);
-      if (status.missing.length > 0) log.warn(`  ${status.missing.length} file(s) missing.`);
+      printUpdateCheck(log, result.updateCheck);
       break;
     }
     case 'doctor': {
@@ -328,6 +340,7 @@ function printHelp(_ctx: InstallContext, version: string): void {
     '      --dry-run      Show the plan without writing anything',
     '      --force        Replace even foreign or modified files (with a backup)',
     '  -y, --yes          Do not prompt',
+  '      --check-for-updates  update/status: look up a newer package version on the registry',
     '      --with-hooks   Also merge the checkpoint hook entries into the agent hooks file',
     '      --no-backup    Skip taking a backup',
     '      --agent <id>   Target a specific agent (cursor, opencode, generic)',

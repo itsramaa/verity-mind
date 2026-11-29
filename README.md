@@ -281,6 +281,7 @@ verity-mind status
 | `--json`          | Emit machine-readable output.                            |
 | `--verbose`, `-v` | Show additional diagnostic output.                       |
 | `--with-hooks`    | Merge checkpoint hook entries into the agent hooks file. |
+| `--check-for-updates` | Look up a newer published version on `status` / `update` (best-effort; never blocks the command). |
 | `--help`, `-h`    | Show command help.                                       |
 | `--version`, `-V` | Print the CLI version.                                   |
 
@@ -300,6 +301,7 @@ verity-mind status
 | `--json`          | Emit machine-readable output.                            |
 | `--verbose`, `-v` | Show additional diagnostic output.                       |
 | `--with-hooks`    | Merge checkpoint hook entries into the agent hooks file. |
+| `--check-for-updates` | Look up a newer published version on `status` / `update` (best-effort; never blocks the command). |
 | `--help`, `-h`    | Show command help.                                       |
 | `--version`, `-V` | Print the CLI version.                                   |
 
@@ -314,7 +316,7 @@ VERITY MIND separates stateful CLI operations from stateless one-shot checks.
 | Command      | Purpose                                                                                                                |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | `install`    | Interactively install VERITY MIND: pick scope, agents, and components, then confirm the plan. Refuses where an installation already exists. |
-| `update`     | Reconcile an existing installation with a newer package while preserving user edits and syncing scanner configuration. |
+| `update`     | Reconcile an existing installation with a newer package while preserving user edits and syncing scanner configuration. Also reports whether a newer published version is available; add `--check-for-updates` to force the registry lookup. |
 | `init`       | Seed the `.verity-mind/` project scaffold (if missing) and generate agent configuration from the internal model. Supports `--full`, `--compact`, and `--mode`. |
 | `goal`       | Create a strategic goal record with risk level and domains.                                                            |
 | `checkpoint` | Record a task checkpoint in the SQLite runtime store.                                                                  |
@@ -665,7 +667,7 @@ npm test
 npm run pack:dry
 ```
 
-The project snapshot documented here contains **97 tests across 19 files**. This count should be updated when the test suite changes.
+The project snapshot documented here contains **112 tests across 20 files**. This count should be updated when the test suite changes.
 
 ### Run the CLI from source
 

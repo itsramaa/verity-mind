@@ -6,6 +6,7 @@ import { withScopeLock } from '../../core/lock.js';
 import { loadManifest, manifestFile } from '../../core/manifest.js';
 import { migrateManifest } from '../../core/migration.js';
 import { componentsFor } from '../../core/registry.js';
+import { checkForUpdate, type UpdateCheck } from '../../core/version-check.js';
 import type { InstallContext } from '../../core/context.js';
 import type { PlannedOp } from '../../core/installer.js';
 import { shortenPath } from './install.js';
@@ -32,6 +33,8 @@ export interface UpdateResult {
     languages: string[];
     testFrameworks: string[];
   };
+  /** Whether a newer package version is published, and how to fetch it. */
+  updateCheck?: UpdateCheck;
 }
 
 /**
@@ -42,8 +45,20 @@ export interface UpdateResult {
  * and a schema older than this build is upgraded in memory before anything is
  * planned.
  */
-export async function updateCommand(ctx: InstallContext): Promise<UpdateResult> {
+export async function updateCommand(
+  ctx: InstallContext,
+  opts: { checkForUpdates?: boolean } = {},
+): Promise<UpdateResult> {
   const file = manifestFile(ctx, ctx.scope);
+
+  // The re-sync below only refreshes files from the package that is currently
+  // running. If a newer version is published, surface that so the user knows to
+  // fetch it first, then re-run. Best-effort: an offline registry never blocks
+  // the update itself.
+  const updateCheck =
+    opts.checkForUpdates || ctx.interactive
+      ? await checkForUpdate({ installed: ctx.productVersion, scope: ctx.scope })
+      : undefined;
 
   const run = async (): Promise<UpdateResult> => {
     const manifest = await loadManifest(file);
@@ -102,6 +117,7 @@ export async function updateCommand(ctx: InstallContext): Promise<UpdateResult> 
         schemaMigrated: applied.length,
         messages,
         scannerSync,
+        updateCheck,
       };
     }
 
@@ -133,6 +149,7 @@ export async function updateCommand(ctx: InstallContext): Promise<UpdateResult> 
       schemaMigrated: applied.length,
       messages,
       scannerSync,
+      updateCheck,
     };
   };
 

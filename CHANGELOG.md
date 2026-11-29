@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Update awareness: `verity-mind status` and `verity-mind update` look up the
+  latest published version on the npm registry (best-effort - an offline or
+  flaky registry never blocks the command; gated to interactive TTY or the
+  `--check-for-updates` flag). When a newer version exists they print the exact
+  fetch command and the follow-up `verity-mind update` step that re-syncs the
+  installed files to every affected location.
+- `--check-for-updates` flag to force the registry lookup on `status` / `update`.
+
 ## [0.1.1] - 2026-11-29
 
 ### Added

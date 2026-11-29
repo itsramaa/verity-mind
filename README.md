@@ -1,31 +1,66 @@
 <div align="center">
 
-# VERITY MIND
+# ⚖️ VERITY MIND
 
-### **Engineering intelligence layer for AI coding agents**
+### **The engineering-intelligence layer for AI coding agents**
 
-**Think critically. Engineer deliberately. Prove everything.**
+> **Think critically. Engineer deliberately. Prove everything.**
 
 Beyond code generation. Toward engineering intelligence.
 
-[![version](https://img.shields.io/badge/version/0.1.0?style=flat-square&color=informational)](https://github.com/itsramaa/verity-mind)
-[![node](https://img.shields.io/badge/node/>=22.12.0?style=flat-square&color=blue)](https://nodejs.org/)
+[![version](https://img.shields.io/badge/version/0.2.0?style=flat-square&color=informational)](https://github.com/itsramaa/verity-mind)
+[![node](https://img.shields.io/badge/node/≥22.12.0?style=flat-square&color=blue)](https://nodejs.org/)
 [![license](https://img.shields.io/badge/license/ISC?style=flat-square&color=green)](./LICENSE)
-[![build](https://img.shields.io/badge/build/typescript?style=flat-square&color=gray)](https://github.com/itsramaa/verity-mind)
+[![release](https://img.shields.io/github/v/release/itsramaa/verity-mind?style=flat-square&color=orange)](https://github.com/itsramaa/verity-mind/releases)
+
+**`npx verity-mind install`** — one line, and your agent engineers instead of guesses.
 
 </div>
 
 ---
 
-An AI coding agent can generate thousands of lines in seconds. It can design
-an architecture, write a test, patch a bug, and report *"done"* — with
-total confidence. **None of that is proof it is right.**
+### In one line
 
-**VERITY MIND** is the layer that closes that gap. It is an npm CLI that
-installs a discipline into your agent environment — a skill, short rules,
-deterministic checks, and a persistent project-intelligence scaffold — so
-your agent (Cursor today, more later) works from **understanding and
-evidence**, not from volume and confidence.
+> **VERITY MIND makes AI coding agents engineer deliberately and prove it —
+> not just write code and say "done."**
+
+### TL;DR
+
+| ⚡ | **What it is** | An npm CLI that installs a *discipline* into your agent (Cursor today, more later): a skill, short rules, deterministic checks, and a persistent knowledge scaffold. |
+| --- | --- | --- |
+| 🔍 | **Problem it solves** | Agents are fast at producing answers, bad at proving they're right. |
+| 🛡️ | **What it enforces** | Understand → reuse → challenge → evidence → verify → persist → never fake done. |
+| 🧰 | **What ships** | 10 deterministic scripts, 9 capabilities, a SQLite task/checkpoint runtime. |
+| 📦 | **Trust model** | Backs up before overwriting, records ownership, uninstalls only what it wrote. |
+
+### The story, in three lines
+
+AI agents got very good at producing answers — and very bad at knowing whether
+those answers are *correct*. The more agents you run, the more of your time
+goes to verifying work they already claim is verified. **VERITY MIND was built
+to close that gap:** it is not another coder, it is the discipline layer that
+makes coding agents *understand, reason, and prove*.
+
+<div align="center">
+
+**Table of contents**
+
+[Why](#why-verity-mind) · [Seven rules](#what-it-enforces) · [The shift](#the-shift-at-a-glance) · [Capabilities](#capabilities) · [Install](#install) · [Commands](#commands) · [Config](#agent-configuration) · [Scripts](#deterministic-scripts) · [Runtime](#task-and-checkpoint-runtime) · [On disk](#what-it-puts-on-disk) · [Dev](#development) · [Layout](#repository-layout)
+
+</div>
+
+---
+
+## Why VERITY MIND
+
+An AI coding agent can generate thousands of lines in seconds. It can design
+an architecture, write a test, patch a bug, and report *"done"* — with total
+confidence. **None of that is proof it is right.**
+
+**VERITY MIND** is the layer that closes that gap. It installs a discipline
+into your agent environment — a skill, short rules, deterministic checks, and
+a persistent project-intelligence scaffold — so your agent works from
+**understanding and evidence**, not from volume and confidence.
 
 It is a layer that works *with* your agent, not a replacement for it.
 

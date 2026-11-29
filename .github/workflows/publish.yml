@@ -49,11 +49,22 @@ jobs:
             exit 1
           fi
 
-      # Make sure npm actually uses the token for registry.npmjs.org. NODE_AUTH_TOKEN
-      # alone can be silently ignored depending on the runner's npm state; writing
-      # the auth token into the user .npmrc makes the association explicit.
+      # Make sure npm actually uses the token for registry.npmjs.org.
       - name: Configure npm registry auth
         run: npm config set //registry.npmjs.org/:_authToken "$NODE_AUTH_TOKEN"
 
+      # New packages under a "staging required" policy can only be STAGED, not
+      # published live. Existing packages publish normally.
       - name: Publish to npm
-        run: npm publish --provenance --access public
+        run: |
+          name=$(node -p "require('./package.json').name")
+          # `npm view` can exit 0 on a 404, so check the registry HTTP status instead.
+          code=$(curl -s -o /dev/null -w "%{http_code}" "https://registry.npmjs.org/${name}")
+          if [ "$code" = "200" ]; then
+            echo "::info::Package $name is live; publishing to the live registry."
+            npm publish --provenance
+          else
+            echo "::info::Package $name is not live yet (registry HTTP $code); staging the first version."
+            npm stage publish --provenance --access public
+            echo "::warning::First version was STAGED, not live. Promote it in the npm dashboard to make it public: https://www.npmjs.com/package/${name}. Once it is live, re-run this workflow to publish it normally."
+          fi

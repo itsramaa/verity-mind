@@ -7,7 +7,7 @@ import { GenericConfigRenderer } from '../../src/adapters/generic/renderer.js';
 import { parseRuleFile } from '../../src/configuration/builder.js';
 import { isNoChange, lineDiff } from '../../src/configuration/diff.js';
 import { planConfiguration } from '../../src/configuration/manager.js';
-import { contributedIgnorePatterns, mergeIgnore, ownershipAfterMerge, upsertSection, upsertSections, makeSectionStart, makeSectionEnd } from '../../src/configuration/merge.js';
+import { contributedIgnorePatterns, mergeIgnore, ownershipAfterMerge, upsertSection, upsertSections } from '../../src/configuration/merge.js';
 import { resolveConfigurationManagement } from '../../src/configuration/modes.js';
 import { classifyOwnership } from '../../src/configuration/ownership.js';
 import { renderMdc } from '../../src/configuration/renderer.js';

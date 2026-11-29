@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-29
+
 ### Added
 
 - Interactive `verity-mind install`: choose scope, agent(s), and components,
@@ -20,6 +22,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (domains, contracts, config, architecture, decisions) when it is missing, in
   addition to generating the agent configuration. Seeding is ownership-aware and
   never overwrites an existing file.
+- `calc-assert` and `state-assert` deterministic verdict scripts. A computed
+  value is `VERIFIED` only against an independently derived expected value (with
+  float tolerance); a post-condition is `VERIFIED` only from a store read-back
+  that keeps the four falsy states (`absent` / `null` / `0` / `""`) distinct.
+- `completion-checker` now refuses `COMPLETE` for a calculation or state claim
+  that lacks the matching `calc-assert` / `state-assert` verdict; plain-string
+  criteria stay behavioral, so existing evidence documents keep working.
+- `references/boundaries.md`: a per-domain boundary catalog (numbers, money,
+  dates, strings, collections, enums, state machines, I/O) that feeds test
+  plans and the value/state asserts.
+
+### Changed
+
+- `references/test.md`: added the "assert the value, not the presence" rules,
+  the four falsy states, shared-concept impact mapping, and a POST/PATCH
+  mutation-test recipe with a worked `POST /orders` example.
+- The skill script registry now lists 12 scripts; `calc-assert` and
+  `state-assert` are documented in `scripts/README.md`, `SKILL.md`, and the
+  top-level `README.md`.
 
 ## [0.1.0] - 2026-11-29
 

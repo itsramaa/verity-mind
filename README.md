@@ -1,28 +1,24 @@
-<div align="center">
+# VERITY MIND
 
-# ⚖️ VERITY MIND
+### The engineering-intelligence layer for AI coding agents
 
-### **The engineering-intelligence layer for AI coding agents**
+> Think critically. Engineer deliberately. Prove everything.
 
-> **Think critically. Engineer deliberately. Prove everything.**
-
-Beyond code generation. Toward engineering intelligence.
+Beyond code generation, toward engineering intelligence.
 
 [![version](https://img.shields.io/badge/version/0.2.0?style=flat-square&color=informational)](https://github.com/itsramaa/verity-mind)
-[![node](https://img.shields.io/badge/node/≥22.12.0?style=flat-square&color=blue)](https://nodejs.org/)
+[![node](https://img.shields.io/badge/node/22.12.0%2B?style=flat-square&color=blue)](https://nodejs.org/)
 [![license](https://img.shields.io/badge/license/ISC?style=flat-square&color=green)](./LICENSE)
 [![release](https://img.shields.io/github/v/release/itsramaa/verity-mind?style=flat-square&color=orange)](https://github.com/itsramaa/verity-mind/releases)
 
-**`npx verity-mind install`** — one line, and your agent engineers instead of guesses.
-
-</div>
+Run `npx verity-mind install` and your agent reasons instead of guessing.
 
 ---
 
 ### In one line
 
-> **VERITY MIND makes AI coding agents engineer deliberately and prove it —
-> not just write code and say "done."**
+> **VERITY MIND makes coding agents engineer deliberately and prove their work,
+> not just generate code and call it done.**
 
 ### TL;DR
 
@@ -35,19 +31,15 @@ Beyond code generation. Toward engineering intelligence.
 
 ### The story, in three lines
 
-AI agents got very good at producing answers — and very bad at knowing whether
-those answers are *correct*. The more agents you run, the more of your time
-goes to verifying work they already claim is verified. **VERITY MIND was built
-to close that gap:** it is not another coder, it is the discipline layer that
-makes coding agents *understand, reason, and prove*.
-
-<div align="center">
+AI agents got very good at producing answers and very bad at knowing whether
+those answers are correct. The more agents you run, the more of your time goes
+to verifying work they already claim is verified. VERITY MIND closes that gap.
+It is not another coder. It is the discipline layer that makes coding agents
+understand, reason, and prove.
 
 **Table of contents**
 
 [Why](#why-verity-mind) · [Seven rules](#what-it-enforces) · [The shift](#the-shift-at-a-glance) · [Capabilities](#capabilities) · [Install](#install) · [Commands](#commands) · [Config](#agent-configuration) · [Scripts](#deterministic-scripts) · [Runtime](#task-and-checkpoint-runtime) · [On disk](#what-it-puts-on-disk) · [Dev](#development) · [Layout](#repository-layout)
-
-</div>
 
 ---
 
@@ -96,11 +88,10 @@ Seven rules, always in force. They are the whole product in one breath:
 
 ## Capabilities
 
-The `/verity` skill routes every request to one of eight intents — and the
-skill activates on **natural-language engineering questions**, not just the
-`/verity` prefix. If you ask *"why does this fail?"* or *"what's the
-optimal way to do X?"*, it routes you to the right capability instead of
-guessing:
+The `/verity` skill routes every request to one of eight intents. It also
+activates on natural-language engineering questions, not only on the `/verity`
+prefix. Ask *"why does this fail?"* or *"what's the optimal way to do X?"* and
+it routes you to the right capability instead of guessing:
 
 `execute` · `critique` · `decide` · `clean` · `verify` · `plan` · `track` · `config`
 
@@ -120,21 +111,21 @@ The installer detects which agent environments are present, shows the plan it
 is about to make, backs up anything it overwrites, and records ownership in a
 manifest so `uninstall` only ever removes what it installed.
 
-Run `verity-mind doctor` first in a new environment — it surfaces missing
-tools and incompatible runtimes before you build on top of them.
+Run `verity-mind doctor` first in a new environment. It surfaces missing tools
+and incompatible runtimes before you build on top of them.
 
 ## Commands
 
 | Command       | What it does |
 | ------------- | ------------ |
 | `install`     | Put VERITY MIND into an agent environment. Refused where one already exists. |
-| `update`      | Reconcile an existing install with a newer package. Preserves your edits; syncs scanner config. |
+| `update`      | Reconcile an existing install with a newer package. Preserves your edits and syncs scanner config. |
 | `init`        | Generate the agent's configuration from the internal model (`--full` / `--compact`, `--mode auto\|manual\|off`). |
 | `goal`        | Create a strategic goal record (`--risk-level L1\|L2\|L3`, `--domains a,b`, required). |
 | `checkpoint`  | Record a task checkpoint in the SQLite runtime store (invoked by the stop hook). |
 | `task`        | Manage task records: `list`, `show <id>`, `start <id>`. |
 | `status`      | Show what is installed in a scope, and whether it still holds. |
-| `doctor`      | Diagnose the machine; exits non-zero when something blocks trust. |
+| `doctor`      | Diagnose the machine. Exits non-zero when something blocks trust. |
 | `uninstall`   | Remove files this install wrote. Modified files are kept. |
 | `version`     | Print the package version. |
 
@@ -168,18 +159,19 @@ writes:
 | Mode          | Behaviour |
 | ------------- | --------- |
 | `manual` (default) | Shows a diff and asks before writing. |
-| `auto`      | Applies safe changes; destructive ones still need approval. |
+| `auto`      | Applies safe changes, but destructive ones still need approval. |
 | `off`       | Reads the environment but never modifies it. |
 
 `--full` runs the whole init pipeline (detect, inspect existing config, build,
-render, apply, validate); `--compact` runs only the mandatory stages. User
+render, apply, validate). `--compact` runs only the mandatory stages. User
 content in shared files is always preserved and backed up before a merge.
 
 ## Deterministic scripts
 
-Each skill ships ten executable checks in `scripts/` (run with `node`; each
-prints JSON and a clear exit code). The AI makes the engineering decision; the
-scripts do the deterministic work whose result must be reproducible:
+Each skill ships ten executable checks in `scripts/`. Run them with `node`,
+and each one prints JSON and a clear exit code. The AI makes the engineering
+decision while the scripts do the deterministic work whose result must be
+reproducible:
 
 | Script                 | Does what |
 | ---------------------- | --------- |
@@ -194,11 +186,11 @@ scripts do the deterministic work whose result must be reproducible:
 | `duplication-scanner`  | Near-duplicate blocks, a DRY signal. |
 | `stale-test-checker`   | Tests importing code that moved or no longer exports it. |
 
-The three hygiene scanners surface **candidates** — they never delete. Dead
-code is a decision for the user: *implement*, *delete*, or *keep*.
+The three hygiene scanners surface candidates. They never delete. Dead code is
+a decision for the user: implement, delete, or keep.
 
-**CLI vs. scripts** — use the CLI for stateful, cross-session work (tasks,
-checkpoints, goals, install/config); use the scripts for stateless, one-shot
+**CLI vs. scripts.** Use the CLI for stateful, cross-session work (tasks,
+checkpoints, goals, install/config). Use the scripts for stateless, one-shot
 verdicts.
 
 ## Task and checkpoint runtime
@@ -222,7 +214,7 @@ verity-mind task show refresh-rotation
 <agent>/skills/verity-mind/   SKILL.md + references/ + scripts/
 <agent>/.cursor/rules/*.mdc   cursor rules (from init), native .mdc
 <agent>/.cursorignore         ignore patterns managed by init
-<agent>/AGENTS.md             agent instructions (all adapters; upserted, user kept)
+<agent>/AGENTS.md             agent instructions (all adapters, upserted, user content kept)
 ~/.verity-mind/manifest.json   ownership manifest
 ~/.verity-mind/backups/        timestamped copies of anything overwritten
 ~/.verity-mind/runtime.db     SQLite task + checkpoint store

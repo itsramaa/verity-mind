@@ -185,11 +185,34 @@ Each intent maps to a capability and its detail reference, backed by determinist
 
 ### 1. Install
 
+Get the CLI, then run the interactive install. `npm install` only puts the
+`verity-mind` command on your PATH; it does not touch your environment. The real
+setup is the interactive `verity-mind install`:
+
 ```bash
-npx verity-mind install --global
+npm install -g verity-mind   # one time; or skip and use `npx verity-mind`
+verity-mind install          # the interactive setup
 ```
 
-VERITY MIND installs its engineering skills, agent configuration, and supporting tools into your environment.
+`verity-mind install` is fully opt-in. Before anything is written it asks, in
+order:
+
+1. **Scope** — global (your home directory) or this project.
+2. **Agents** — Cursor, the agent-neutral skills location, or both.
+3. **Components** — the `/verity` skill, the rules, the `.verity-mind/`
+   scaffold, and (opt-in) the checkpoint hooks.
+4. **Confirm** — the exact files that would be written, then a yes/no.
+
+In non-interactive use (CI, `--yes`, scripted) the prompts are skipped and the
+detected defaults apply: the detected agent, global scope, and default components.
+
+```bash
+# scripted / project-local, no prompts
+npx verity-mind install --project --yes
+
+# force a specific agent and add the checkpoint hooks
+verity-mind install --agent cursor --with-hooks
+```
 
 <p align="center">
   <img
@@ -198,14 +221,8 @@ VERITY MIND installs its engineering skills, agent configuration, and supporting
     width="100%"
   />
   <br />
-  <sub>VERITY MIND installation experience through the CLI.</sub>
+  <sub>The interactive VERITY MIND installation experience through the CLI.</sub>
 </p>
-
-For a project-local installation:
-
-```bash
-npx verity-mind install --project
-```
 
 ### 2. Diagnose your environment
 
@@ -289,7 +306,7 @@ VERITY MIND separates stateful CLI operations from stateless one-shot checks.
 
 | Command      | Purpose                                                                                                                |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `install`    | Install VERITY MIND into an agent environment. Refuses where an installation already exists.                           |
+| `install`    | Interactively install VERITY MIND: pick scope, agents, and components, then confirm the plan. Refuses where an installation already exists. |
 | `update`     | Reconcile an existing installation with a newer package while preserving user edits and syncing scanner configuration. |
 | `init`       | Generate agent configuration from the internal model. Supports `--full`, `--compact`, and `--mode`.                    |
 | `goal`       | Create a strategic goal record with risk level and domains.                                                            |

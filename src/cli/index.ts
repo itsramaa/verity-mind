@@ -5,7 +5,7 @@ import { createContext, type ContextOverrides, type InstallContext } from '../co
 import { packageRootFromModule } from '../core/registry.js';
 import { formatErrorForHumans, UsageError, VerityError } from '../core/errors.js';
 import { emitJson, makeLogger, type OutputTarget } from './output.js';
-import { installCommand, type InstallResult } from './commands/install.js';
+import { installCommand, shortenPath, type InstallResult } from './commands/install.js';
 import { updateCommand, type UpdateResult } from './commands/update.js';
 import { uninstallCommand, type UninstallResult } from './commands/uninstall.js';
 import { statusCommand, type StatusResult } from './commands/status.js';
@@ -116,7 +116,10 @@ async function dispatch(
 ): Promise<AnyCommandResult> {
   switch (command) {
     case 'install':
-      return installCommand(ctx);
+      return installCommand(ctx, {
+        scopeExplicit: options.scope !== undefined,
+        agentExplicit: options.agents.length > 0,
+      });
     case 'update':
       return updateCommand(ctx);
     case 'uninstall':
@@ -176,6 +179,13 @@ function printHuman(ctx: InstallContext, result: AnyCommandResult): void {
       }
       if (!result.dryRun) {
         log.info(`  ${result.written} file(s) written${result.backupId ? `, backed up as ${result.backupId}` : ''}.`);
+        if ('writtenPaths' in result && result.writtenPaths.length > 0) {
+          const shown = result.writtenPaths.slice(0, 15);
+          for (const target of shown) log.info(`    ${shortenPath(target, ctx.home)}`);
+          if (result.writtenPaths.length > shown.length) {
+            log.info(`    … and ${result.writtenPaths.length - shown.length} more`);
+          }
+        }
       }
       if (result.command === 'update' && result.schemaMigrated > 0) {
         log.info(`  manifest schema migrated ${result.schemaMigrated} step(s).`);

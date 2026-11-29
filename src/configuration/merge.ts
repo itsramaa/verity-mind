@@ -24,26 +24,41 @@ import { classifyOwnership, type Ownership } from './ownership.js';
 /** Our lines in an ignore file are prefixed so they can be found and removed later. */
 export const IGNORE_MARKER = '# __verityMind:';
 
-/** Merge our ignore patterns into an existing ignore file, preserving user lines. */
+/** Merge our ignore patterns into an existing ignore file, preserving user lines.
+ *
+ * Writes plain patterns (no comment prefix) so they take effect in .gitignore/
+ * .cursorignore. Legacy marker-prefixed lines from old versions are stripped.
+ * Duplicate patterns are not re-added.
+ */
 export function mergeIgnore(existing: string | null, ours: string[]): string {
-  const userLines = (existing ?? '')
-    .split('\n')
-    .filter((line) => line.trim().length > 0 && !line.trimStart().startsWith(IGNORE_MARKER));
-  const present = new Set(userLines.map((line) => line.trim()));
-  const add = ours.filter((pattern) => !present.has(pattern.trim()));
+  const lines = (existing ?? '').split('\n').map((l) => l.replace(/\r$/, ''));
+  // Strip legacy marker lines (old versions prefixed patterns with a comment,
+  // which disabled them in ignore files). We now write plain patterns.
+  const userLines = lines.filter((line) => {
+    const t = line.trim();
+    if (t.length === 0) return false;
+    if (t.startsWith(IGNORE_MARKER)) return false;
+    return true;
+  });
+  const present = new Set(userLines.map((l) => l.trim()));
+  const add = ours.filter((p) => !present.has(p.trim()));
 
-  const marked = add.map((pattern) => `${IGNORE_MARKER} ${pattern}`);
-  const parts = [userLines.join('\n').trimEnd()];
-  if (marked.length > 0) parts.push('', marked.join('\n'));
-  return parts.filter((part) => part !== undefined).join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
+  const parts = [...userLines];
+  if (add.length > 0) {
+    if (parts.length > 0) parts.push('');
+    parts.push(...add);
+  }
+  return parts.join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
 }
 
-/** The ignore patterns we contributed, read back from a file. */
-export function contributedIgnorePatterns(content: string | null): string[] {
-  return (content ?? '')
-    .split('\n')
-    .filter((line) => line.trimStart().startsWith(IGNORE_MARKER))
-    .map((line) => line.replace(new RegExp(`^\\s*${IGNORE_MARKER} `), '').trim());
+/** The ignore patterns we contributed, read back from a file.
+ *
+ * With plain patterns this can no longer distinguish our patterns from user
+ * lines. Kept for backward compatibility but returns an empty array.
+ * @deprecated
+ */
+export function contributedIgnorePatterns(_content: string | null): string[] {
+  return [];
 }
 
 /**

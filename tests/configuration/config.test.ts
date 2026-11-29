@@ -7,7 +7,7 @@ import { GenericConfigRenderer } from '../../src/adapters/generic/renderer.js';
 import { parseRuleFile } from '../../src/configuration/builder.js';
 import { isNoChange, lineDiff } from '../../src/configuration/diff.js';
 import { planConfiguration } from '../../src/configuration/manager.js';
-import { contributedIgnorePatterns, mergeIgnore, ownershipAfterMerge, upsertSection, upsertSections } from '../../src/configuration/merge.js';
+import { mergeIgnore, ownershipAfterMerge, upsertSection, upsertSections } from '../../src/configuration/merge.js';
 import { resolveConfigurationManagement } from '../../src/configuration/modes.js';
 import { classifyOwnership } from '../../src/configuration/ownership.js';
 import { renderMdc } from '../../src/configuration/renderer.js';
@@ -30,21 +30,34 @@ function model(overrides: Partial<InternalConfigModel> = {}): InternalConfigMode
 }
 
 describe('mergeIgnore', () => {
-  it('adds our patterns and preserves the user lines', () => {
+  it('adds our patterns as plain lines and preserves the user lines', () => {
     const merged = mergeIgnore('# mine\nbuild/\n', ['node_modules/', 'dist/']);
     expect(merged).toContain('build/');
     expect(merged).toContain('node_modules/');
-    expect(contributedIgnorePatterns(merged)).toEqual(['node_modules/', 'dist/']);
+    expect(merged).toContain('dist/');
+    // Patterns are written plainly so they actually take effect in an ignore file.
+    expect(merged).not.toContain('# __verityMind:');
   });
 
   it('does not duplicate a pattern the user already has', () => {
     const merged = mergeIgnore('node_modules/\n', ['node_modules/', 'dist/']);
-    expect(contributedIgnorePatterns(merged)).toEqual(['dist/']);
+    const occurrences = merged.split('\n').filter((line) => line.trim() === 'node_modules/').length;
+    expect(occurrences).toBe(1);
+    expect(merged).toContain('dist/');
   });
 
   it('creates the file when it does not exist', () => {
     const merged = mergeIgnore(null, ['dist/']);
-    expect(contributedIgnorePatterns(merged)).toEqual(['dist/']);
+    expect(merged).toContain('dist/');
+  });
+
+  it('strips legacy commented-out marker lines and re-adds them plainly', () => {
+    const legacy = '# __verityMind: node_modules/\n# __verityMind: dist/\n';
+    const merged = mergeIgnore(legacy, ['node_modules/', 'dist/', 'build/']);
+    expect(merged).not.toContain('# __verityMind:');
+    const nodeModulesCount = merged.split('\n').filter((line) => line.trim() === 'node_modules/').length;
+    expect(nodeModulesCount).toBe(1);
+    expect(merged).toContain('build/');
   });
 });
 

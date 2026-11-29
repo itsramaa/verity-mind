@@ -19,7 +19,7 @@ export interface ScannerSyncResult {
 }
 
 const LANGUAGE_MARKERS: Record<string, string[]> = {
-  typescript: ['package.json'],
+  typescript: ['tsconfig.json'],
   javascript: ['package.json'],
   python: ['requirements.txt', 'pyproject.toml', 'setup.py'],
   go: ['go.mod', 'go.sum'],
@@ -54,13 +54,10 @@ export async function detectLanguages(projectRoot: string): Promise<string[]> {
       // Skip glob patterns (like *.csproj) for now
       if (marker.startsWith('*')) continue;
       const markerPath = path.join(projectRoot, marker);
-      try {
-        await readTextIfExists(markerPath);
-        if (found.includes(language)) break;
-        found.push(language);
+      const text = await readTextIfExists(markerPath);
+      if (text !== null) {
+        if (!found.includes(language)) found.push(language);
         break;
-      } catch {
-        // marker not found, try next
       }
     }
   }

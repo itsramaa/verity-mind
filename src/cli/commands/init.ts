@@ -160,12 +160,14 @@ async function seedProjectScaffold(
   adapter: AgentAdapter | undefined,
 ): Promise<{ written: number; present: number }> {
   const template = COMPONENTS.find((component) => component.id === 'template:engineering');
+  const hook = COMPONENTS.find((component) => component.id === 'hook:lifecycle');
   if (template === undefined || adapter === undefined) return { written: 0, present: 0 };
 
   const projectCtx: InstallContext = { ...ctx, scope: 'project' };
   const file = manifestFile(projectCtx, 'project');
   const manifest = await loadManifest(file);
-  const plan = await buildInstallPlan(projectCtx, [adapter], manifest, [template]);
+  const components = [template, ...(hook ? [hook] : [])];
+  const plan = await buildInstallPlan(projectCtx, [adapter], manifest, components);
   // `skip` = byte-identical, `seed-skip` = present but user-owned. Both mean the
   // file already exists and is left alone.
   const present = plan.ops.filter((op) => op.action === 'skip' || op.action === 'seed-skip').length;

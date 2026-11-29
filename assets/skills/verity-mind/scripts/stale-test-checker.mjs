@@ -10,78 +10,41 @@
  * Usage: node stale-test-checker.mjs [dir]   (default: the cwd)
  *
  * Prints one JSON object: ok / status / stale[] / scanned. Exit code 0 when
- * nothing is stale, 1 when stale tests exist or the scan was blocked. `status`
- * is `VERIFIED` (clean), `FINDINGS` (stale), or `BLOCKED`.
+ * nothing is stale, 1 when stale tests exist or the scan was not conclusive.
+ * `status` is `VERIFIED` (clean), `FINDINGS` (stale), `UNVERIFIED` (nothing
+ * matched, so nothing was actually checked), or `BLOCKED`.
  *
- * Config: reads `.verity-mind/config/scanners.yml` (managed by `verity update`).
- * Falls back to hardcoded defaults if config is absent.
+ * Config: reads `.verity-mind/config/scanners.yml` (managed by `verity update`)
+ * via the shared lib in `./lib/scanner-config.mjs`; falls back to defaults.
  */
-import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { loadScannerConfig, globToRegExp } from './lib/scanner-config.mjs';
 
-/** Minimal YAML loader for scanner config. */
-function loadScannerConfig(scannerName) {
-  const configPath = path.join(process.cwd(), '.verity-mind', 'config', 'scanners.yml');
-  if (!existsSync(configPath)) return getDefaults(scannerName);
-  try {
-    const text = readFileSync(configPath, 'utf8');
-    const parsed = parseYaml(text);
-    if (parsed && parsed[scannerName]) {
-      return { ...getDefaults(scannerName), ...parsed[scannerName] };
-    }
-  } catch {
-    // fall through to defaults
-  }
-  return getDefaults(scannerName);
-}
+const DEFAULT_CONFIG = {
+  testPatterns: ['**/*.test.{ts,tsx,js,jsx}', '**/*.spec.{ts,tsx,js,jsx}'],
+  resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs'],
+  excludePatterns: ['**/fixtures/**', '**/mocks/**', '**/__mocks__/**'],
+};
 
-function getDefaults(name) {
-  return {
-    'stale-test-checker': {
-      testPatterns: ['**/*.test.{ts,tsx,js,jsx}', '**/*.spec.{ts,tsx,js,jsx}'],
-      resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs'],
-      excludePatterns: ['**/fixtures/**', '**/mocks/**', '**/__mocks__/**'],
-    },
-  }[name] ?? {};
-}
-
-function parseYaml(text) {
-  const result = {};
-  const stack = [{ obj: result, indent: -1 }];
-  for (const rawLine of text.split('\n')) {
-    const line = rawLine.replace(/#.*$/, '').trimEnd();
-    if (!line.trim()) continue;
-    const indent = line.search(/\S/);
-    while (stack.length > 0 && indent <= stack[stack.length - 1].indent) stack.pop();
-    const parent = stack[stack.length - 1].obj;
-    const keyMatch = line.match(/^(\s*)([^:]+):\s*(.*)$/);
-    if (!keyMatch) continue;
-    const key = keyMatch[2].trim();
-    const value = keyMatch[3].trim();
-    if (value === '' || value === '[]' || value === '{}') {
-      const newObj = value === '[]' ? [] : {};
-      parent[key] = newObj;
-      stack.push({ obj: newObj, indent });
-    } else if (value.startsWith('[') && value.endsWith(']')) {
-      parent[key] = value.slice(1, -1).split(',').map(v => v.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
-    } else if (/^\d+$/.test(value)) {
-      parent[key] = parseInt(value, 10);
-    } else if (value === 'true' || value === 'false') {
-      parent[key] = value === 'true';
-    } else {
-      parent[key] = value;
-    }
-  }
-  return result;
-}
-
-const config = loadScannerConfig('stale-test-checker');
+const config = loadScannerConfig('stale-test-checker', DEFAULT_CONFIG);
 const SOURCE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']); // test files only
 const IGNORE_DIRS = new Set(['node_modules', 'dist', 'build', 'out', 'coverage', '.git', '.verity-mind', 'vendor', 'target']);
-const TEST_RE = new RegExp(config.testPatterns?.map(p => p.replace(/\*\*/g, '.*').replace(/\./g, '\\.').replace(/\{/g, '(').replace(/\}/g, ')').replace(/,/g, '|')).join('|') ?? '(test|spec)\\.[cm]?[jt]sx?$');
-const RESOLVE_EXT = config.resolveExtensions ?? ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'];
+const TEST_MATCHERS = (Array.isArray(config.testPatterns) ? config.testPatterns : []).map(globToRegExp);
+const RESOLVE_EXT = Array.isArray(config.resolveExtensions) ? config.resolveExtensions : DEFAULT_CONFIG.resolveExtensions;
 const IMPORT_FROM_RE = /^\s*import\s+([\s\S]*?)\s+from\s*['"]([^'"]+)['"]/;
 const SIDE_EFFECT_RE = /^\s*import\s*['"]([^'"]+)['"]/;
+
+function rel(file) {
+  return path.relative(process.cwd(), file).split(path.sep).join('/');
+}
+
+function isTestFile(file) {
+  // Match the pattern against the full relative path, not just the basename, so
+  // a path-scoped pattern like `tests/**` means what it says.
+  const relPath = rel(file);
+  return TEST_MATCHERS.some((matcher) => matcher.test(relPath));
+}
 
 function walk(dir, acc = []) {
   let entries;
@@ -95,15 +58,11 @@ function walk(dir, acc = []) {
     if (entry.isDirectory()) {
       if (IGNORE_DIRS.has(entry.name)) continue;
       walk(full, acc);
-    } else if (entry.isFile() && SOURCE_EXT.has(path.extname(entry.name)) && TEST_RE.test(entry.name)) {
+    } else if (entry.isFile() && SOURCE_EXT.has(path.extname(entry.name)) && isTestFile(full)) {
       acc.push(full);
     }
   }
   return acc;
-}
-
-function rel(file) {
-  return path.relative(process.cwd(), file).split(path.sep).join('/');
 }
 
 /** Resolve a relative specifier to a real file, mirroring TypeScript's ESM rules. */
@@ -160,8 +119,11 @@ function namedImports(clause) {
 function scan() {
   const target = process.argv[2] ?? '.';
   const files = walk(path.resolve(target));
+  // A scan that matched zero test files checked nothing - report it as not
+  // verified, not as a clean pass. (A wrong testPattern or a test-free tree
+  // must not read as "all good".)
   if (files.length === 0) {
-    return { status: 'VERIFIED', ok: true, stale: [], note: `no test files under ${target}` };
+    return { status: 'UNVERIFIED', ok: false, stale: [], note: `no test files matched under ${target}` };
   }
 
   const stale = [];

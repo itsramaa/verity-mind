@@ -206,3 +206,70 @@ describe('hygiene scanners', () => {
     expect(stale.some((entry) => entry.file === 'tests/ok.test.ts')).toBe(false);
   });
 });
+
+describe('scanner config (block-sequence scanners.yml)', () => {
+  // Written in block-sequence form, the same shape `verity update` produces via
+  // yaml.stringify. This is the form the old hand-rolled parser could not read.
+  const configYaml = [
+    'version: 1',
+    'stale-test-checker:',
+    '  testPatterns:',
+    "    - '**/*.test.{ts,tsx,js,jsx}'",
+    "    - '**/*.spec.{ts,tsx,js,jsx}'",
+    '  resolveExtensions:',
+    "    - '.ts'",
+    "    - '.tsx'",
+    '  excludePatterns:',
+    "    - '**/fixtures/**'",
+    'dead-code-scanner:',
+    '  extensions:',
+    "    - '.ts'",
+    "    - '.tsx'",
+    '  excludePatterns:',
+    "    - '**/*.test.ts'",
+    "    - '**/*.d.ts'",
+    '',
+  ].join('\n');
+
+  it('stale-test-checker reads a block-sequence config and still flags the stale import', () => {
+    const root = makeTree({
+      '.verity-mind/config/scanners.yml': configYaml,
+      'src/used.ts': 'export const alpha = 1;\n',
+      'tests/ok.test.ts': "import { alpha } from '../src/used.js';\n",
+      'tests/nested/deep.test.ts': "import { alpha } from '../../src/used.js';\n",
+      'tests/bad.test.ts': "import { gone } from '../src/missing.js';\n",
+    });
+    const { status, parsed } = run('stale-test-checker.mjs', [], root);
+    expect(parsed?.status).toBe('FINDINGS');
+    expect(status).toBe(1);
+    const stale = parsed?.stale as Array<{ file: string }>;
+    expect(stale.some((entry) => entry.file === 'tests/bad.test.ts')).toBe(true);
+    // Nested test files must match the ** pattern against their relative path.
+    expect(stale.some((entry) => entry.file === 'tests/nested/deep.test.ts')).toBe(false);
+    expect(stale.some((entry) => entry.file === 'tests/ok.test.ts')).toBe(false);
+  });
+
+  it('reports UNVERIFIED, not a false VERIFIED, when no test files matched', () => {
+    const root = makeTree({
+      '.verity-mind/config/scanners.yml': configYaml,
+      'src/used.ts': 'export const alpha = 1;\n',
+    });
+    const { status, parsed } = run('stale-test-checker.mjs', [], root);
+    expect(parsed?.status).toBe('UNVERIFIED');
+    expect(status).toBe(1);
+  });
+
+  it('dead-code-scanner reads a block-sequence config without crashing', () => {
+    const root = makeTree({
+      '.verity-mind/config/scanners.yml': configYaml,
+      'src/used.ts': 'export const alpha = 1;\n',
+      'src/consumer.ts': "import { alpha } from './used.js';\nconsole.log(alpha);\n",
+      'src/dead.ts': 'export function neverCalled() {\n  throw new Error("not implemented");\n}\n',
+    });
+    const { parsed } = run('dead-code-scanner.mjs', [], root);
+    expect(parsed?.status).toBe('FINDINGS');
+    const candidates = parsed?.candidates as Array<{ symbol: string }>;
+    expect(candidates.some((c) => c.symbol === 'neverCalled')).toBe(true);
+    expect(candidates.some((c) => c.symbol === 'alpha')).toBe(false);
+  });
+});

@@ -16,70 +16,21 @@
  * Config: reads `.verity-mind/config/scanners.yml` (managed by `verity update`).
  * Falls back to hardcoded defaults if config is absent.
  */
-import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { loadScannerConfig } from './lib/scanner-config.mjs';
 
-/** Minimal YAML loader for scanner config. */
-function loadScannerConfig(scannerName) {
-  const configPath = path.join(process.cwd(), '.verity-mind', 'config', 'scanners.yml');
-  if (!existsSync(configPath)) return getDefaults(scannerName);
-  try {
-    const text = readFileSync(configPath, 'utf8');
-    const parsed = parseYaml(text);
-    if (parsed && parsed[scannerName]) {
-      return { ...getDefaults(scannerName), ...parsed[scannerName] };
-    }
-  } catch {
-    // fall through to defaults
-  }
-  return getDefaults(scannerName);
-}
+const DEFAULT_CONFIG = {
+  windowLines: 6,
+  minClusterSize: 2,
+  extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs', '.cpp', '.cc', '.c', '.h', '.php', '.rb', '.swift', '.kt', '.scala'],
+  excludePatterns: ['**/*.test.ts', '**/*.test.tsx', '**/*.test.js', '**/*.test.jsx', '**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', '**/*.spec.jsx', '**/node_modules/**', '**/.verity-mind/**', '**/dist/**', '**/build/**', '**/out/**', '**/coverage/**', '**/*.d.ts'],
+};
 
-function getDefaults(name) {
-  return {
-    'duplication-scanner': {
-      windowLines: 6,
-      minClusterSize: 2,
-      extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs', '.cpp', '.cc', '.c', '.h', '.php', '.rb', '.swift', '.kt', '.scala'],
-      excludePatterns: ['**/*.test.ts', '**/*.test.tsx', '**/*.test.js', '**/*.test.jsx', '**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', '**/*.spec.jsx', '**/node_modules/**', '**/.verity-mind/**', '**/dist/**', '**/build/**', '**/out/**', '**/coverage/**', '**/*.d.ts'],
-    },
-  }[name] ?? {};
-}
-
-function parseYaml(text) {
-  const result = {};
-  const stack = [{ obj: result, indent: -1 }];
-  for (const rawLine of text.split('\n')) {
-    const line = rawLine.replace(/#.*$/, '').trimEnd();
-    if (!line.trim()) continue;
-    const indent = line.search(/\S/);
-    while (stack.length > 0 && indent <= stack[stack.length - 1].indent) stack.pop();
-    const parent = stack[stack.length - 1].obj;
-    const keyMatch = line.match(/^(\s*)([^:]+):\s*(.*)$/);
-    if (!keyMatch) continue;
-    const key = keyMatch[2].trim();
-    const value = keyMatch[3].trim();
-    if (value === '' || value === '[]' || value === '{}') {
-      const newObj = value === '[]' ? [] : {};
-      parent[key] = newObj;
-      stack.push({ obj: newObj, indent });
-    } else if (value.startsWith('[') && value.endsWith(']')) {
-      parent[key] = value.slice(1, -1).split(',').map(v => v.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
-    } else if (/^\d+$/.test(value)) {
-      parent[key] = parseInt(value, 10);
-    } else if (value === 'true' || value === 'false') {
-      parent[key] = value === 'true';
-    } else {
-      parent[key] = value;
-    }
-  }
-  return result;
-}
-
-const config = loadScannerConfig('duplication-scanner');
+const config = loadScannerConfig('duplication-scanner', DEFAULT_CONFIG);
 const WINDOW = config.windowLines ?? 6;
-const SOURCE_EXT = new Set(config.extensions ?? []);
+const SOURCE_EXT = new Set(Array.isArray(config.extensions) ? config.extensions : DEFAULT_CONFIG.extensions);
 const IGNORE_DIRS = new Set([
   'node_modules', 'dist', 'build', 'out', 'coverage', '.git', '.verity-mind', 'vendor', 'target',
 ]);

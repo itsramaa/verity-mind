@@ -14,97 +14,25 @@
  * when nothing is flagged, 1 when candidates exist or the scan was blocked.
  * `status` is `VERIFIED` (clean), `FINDINGS` (candidates), or `BLOCKED`.
  *
- * Config: reads `.verity-mind/config/scanners.yml` (managed by `verity update`).
- * Falls back to hardcoded defaults if config is absent.
+ * Config: reads `.verity-mind/config/scanners.yml` (managed by `verity update`)
+ * via the shared lib in `./lib/scanner-config.mjs`; falls back to defaults.
  */
-import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { loadScannerConfig } from './lib/scanner-config.mjs';
 
-/** Minimal YAML loader for scanner config (avoids external deps in standalone script). */
-function loadScannerConfig(scannerName) {
-  const configPath = path.join(process.cwd(), '.verity-mind', 'config', 'scanners.yml');
-  if (!existsSync(configPath)) return getDefaults(scannerName);
-  try {
-    const text = readFileSync(configPath, 'utf8');
-    const parsed = parseYaml(text);
-    if (parsed && parsed[scannerName]) {
-      return { ...getDefaults(scannerName), ...parsed[scannerName] };
-    }
-  } catch {
-    // fall through to defaults
-  }
-  return getDefaults(scannerName);
-}
+const DEFAULT_CONFIG = {
+  extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs', '.cpp', '.cc', '.c', '.h', '.php', '.rb', '.swift', '.kt', '.scala'],
+  excludePatterns: ['**/*.test.ts', '**/*.test.tsx', '**/*.test.js', '**/*.test.jsx', '**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', '**/*.spec.jsx', '**/fixtures/**', '**/mocks/**', '**/__mocks__/**', '**/*.d.ts'],
+};
 
-function getDefaults(name) {
-  const defaults = {
-    'dead-code-scanner': {
-      extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs', '.cpp', '.cc', '.c', '.h', '.php', '.rb', '.swift', '.kt', '.scala'],
-      excludePatterns: ['**/*.test.ts', '**/*.test.tsx', '**/*.test.js', '**/*.test.jsx', '**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', '**/*.spec.jsx', '**/fixtures/**', '**/mocks/**', '**/__mocks__/**', '**/*.d.ts'],
-    },
-    'duplication-scanner': {
-      windowLines: 6,
-      minClusterSize: 2,
-      extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs', '.cpp', '.cc', '.c', '.h', '.php', '.rb', '.swift', '.kt', '.scala'],
-      excludePatterns: ['**/*.test.ts', '**/*.test.tsx', '**/*.test.js', '**/*.test.jsx', '**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', '**/*.spec.jsx', '**/node_modules/**', '**/.verity-mind/**', '**/dist/**', '**/build/**', '**/out/**', '**/coverage/**', '**/*.d.ts'],
-    },
-    'stale-test-checker': {
-      testPatterns: ['**/*.test.{ts,tsx,js,jsx}', '**/*.spec.{ts,tsx,js,jsx}'],
-      resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs'],
-      excludePatterns: ['**/fixtures/**', '**/mocks/**', '**/__mocks__/**'],
-    },
-  };
-  return defaults[name] ?? {};
-}
-
-/** Extremely small YAML subset parser for our config shape. */
-function parseYaml(text) {
-  const result = {};
-  let currentKey = null;
-  let currentObj = result;
-  const stack = [{ obj: result, indent: -1 }];
-
-  for (const rawLine of text.split('\n')) {
-    const line = rawLine.replace(/#.*$/, '').trimEnd();
-    if (!line.trim()) continue;
-    const indent = line.search(/\S/);
-    while (stack.length > 0 && indent <= stack[stack.length - 1].indent) stack.pop();
-    const parent = stack[stack.length - 1].obj;
-
-    const keyMatch = line.match(/^(\s*)([^:]+):\s*(.*)$/);
-    if (!keyMatch) continue;
-    const key = keyMatch[2].trim();
-    const value = keyMatch[3].trim();
-
-    if (value === '' || value === '[]' || value === '{}') {
-      // Array or object start
-      const isArray = value === '[]';
-      const newObj = isArray ? [] : {};
-      parent[key] = newObj;
-      currentKey = key;
-      currentObj = newObj;
-      stack.push({ obj: newObj, indent });
-    } else if (value.startsWith('[') && value.endsWith(']')) {
-      // Inline array
-      parent[key] = value.slice(1, -1).split(',').map(v => v.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
-    } else if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      parent[key] = value.slice(1, -1);
-    } else if (/^\d+$/.test(value)) {
-      parent[key] = parseInt(value, 10);
-    } else if (value === 'true' || value === 'false') {
-      parent[key] = value === 'true';
-    } else {
-      parent[key] = value;
-    }
-  }
-  return result;
-}
-
-const config = loadScannerConfig('dead-code-scanner');
-const SOURCE_EXT = new Set(config.extensions ?? []);
+const config = loadScannerConfig('dead-code-scanner', DEFAULT_CONFIG);
+const SOURCE_EXT = new Set(Array.isArray(config.extensions) ? config.extensions : DEFAULT_CONFIG.extensions);
 const IGNORE_DIRS = new Set([
   'node_modules', 'dist', 'build', 'out', 'coverage', '.git', '.verity-mind', 'vendor', 'target',
-  ...config.excludePatterns?.filter(p => !p.includes('*')).map(p => p.replace(/\*\*/g, '').replace(/\//g, '')) ?? [],
+  ...(Array.isArray(config.excludePatterns)
+    ? config.excludePatterns.filter((p) => !p.includes('*')).map((p) => p.replace(/\*\*/g, '').replace(/\//g, ''))
+    : []),
 ]);
 
 // A declaration that looks unfinished is more likely a stub than dead code.

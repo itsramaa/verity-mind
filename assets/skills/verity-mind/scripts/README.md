@@ -3,9 +3,12 @@
 Deterministic checks the `/verity` skill runs instead of reasoning, so results
 are reproducible and provable (PRD extension §7).
 
-Each script is self-contained ESM JavaScript - it runs directly with `node`,
-needs no build step, and prints a single JSON object to stdout. The exit code is
-`0` when the check passes and non-zero when it does not.
+Each script is ESM JavaScript that runs directly with `node`, needs no build
+step, and prints a single JSON object to stdout. The exit code is `0` when the
+check passes and non-zero when it does not. The scanner scripts share one small
+helper, `lib/scanner-config.mjs`, that loads `.verity-mind/config/scanners.yml`
+and turns glob patterns into matchers - it is dependency-free, so nothing here
+pulls in an installed package.
 
 ```sh
 node scripts/environment-detector.mjs

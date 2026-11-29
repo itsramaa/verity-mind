@@ -10,63 +10,13 @@
  */
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-
-/** Minimal YAML loader for scanner config. */
-function loadScannerConfig(scannerName) {
-  const configPath = path.join(process.cwd(), '.verity-mind', 'config', 'scanners.yml');
-  if (!existsSync(configPath)) return getDefaults(scannerName);
-  try {
-    const text = readFileSync(configPath, 'utf8');
-    const parsed = parseYaml(text);
-    if (parsed && parsed[scannerName]) {
-      return { ...getDefaults(scannerName), ...parsed[scannerName] };
-    }
-  } catch {
-    // fall through to defaults
-  }
-  return getDefaults(scannerName);
-}
-
-function getDefaults(name) {
-  return {
-    'project-scanner': {},
-  }[name] ?? {};
-}
-
-function parseYaml(text) {
-  const result = {};
-  const stack = [{ obj: result, indent: -1 }];
-  for (const rawLine of text.split('\n')) {
-    const line = rawLine.replace(/#.*$/, '').trimEnd();
-    if (!line.trim()) continue;
-    const indent = line.search(/\S/);
-    while (stack.length > 0 && indent <= stack[stack.length - 1].indent) stack.pop();
-    const parent = stack[stack.length - 1].obj;
-    const keyMatch = line.match(/^(\s*)([^:]+):\s*(.*)$/);
-    if (!keyMatch) continue;
-    const key = keyMatch[2].trim();
-    const value = keyMatch[3].trim();
-    if (value === '' || value === '[]' || value === '{}') {
-      const newObj = value === '[]' ? [] : {};
-      parent[key] = newObj;
-      stack.push({ obj: newObj, indent });
-    } else if (value.startsWith('[') && value.endsWith(']')) {
-      parent[key] = value.slice(1, -1).split(',').map(v => v.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
-    } else if (/^\d+$/.test(value)) {
-      parent[key] = parseInt(value, 10);
-    } else if (value === 'true' || value === 'false') {
-      parent[key] = value === 'true';
-    } else {
-      parent[key] = value;
-    }
-  }
-  return result;
-}
+import { loadScannerConfig } from './lib/scanner-config.mjs';
 
 const ROOT = process.cwd();
 
-// Load and parse scanner config (for future extensibility; currently no custom options)
-loadScannerConfig('project-scanner');
+// Load scanner config via the shared lib (for future extensibility; currently
+// no custom options for this scanner).
+loadScannerConfig('project-scanner', {});
 
 function topLevel() {
   try {

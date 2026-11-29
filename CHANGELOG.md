@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Scanner config: the standalone scanner scripts (`dead-code-scanner`,
+  `duplication-scanner`, `project-scanner`, `stale-test-checker`) now share one
+  dependency-free loader (`scripts/lib/scanner-config.mjs`) that correctly reads
+  the block-sequence `scanners.yml` that `verity update` writes. Previously the
+  hand-rolled parser typed a block sequence as an object, which crashed the
+  scanners with `config.excludePatterns?.filter is not a function` /
+  `config.testPatterns?.map is not a function` (or silently dropped user config).
+- `stale-test-checker`: test patterns now match the file's **relative path**
+  (so path-scoped patterns like `tests/**` work) instead of just the basename,
+  and a scan that matched no test files now reports `UNVERIFIED` rather than a
+  false `VERIFIED`.
+- The shared loader guarantees array config fields stay arrays, so a malformed
+  or hand-edited `scanners.yml` can no longer crash a scanner.
+
 ## [0.1.2] - 2026-11-29
 
 ### Added

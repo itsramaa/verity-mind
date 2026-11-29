@@ -8,7 +8,8 @@ import { emptyManifest, loadManifest, manifestFile, saveManifest, type ManagedFi
 import { buildConfigModel } from '../../configuration/builder.js';
 import { planConfiguration, applyConfiguration, type ConfigurationOutcome } from '../../configuration/manager.js';
 import { resolveConfigurationManagement, type ConfigurationManagementSettings, type ManagementMode } from '../../configuration/modes.js';
-import { rendererFor } from '../../configuration/renderers.js';
+import { rendererFor, GitIgnoreRenderer } from '../../configuration/renderers.js';
+import type { ConfigRenderer } from '../../configuration/renderer.js';
 import { validateRenderedConfig, hasBlockingIssues } from '../../configuration/validator.js';
 import { ignoreFilePatterns } from '../../configuration/builder.js';
 import { applyInstallPlan, buildInstallPlan } from '../../core/installer.js';
@@ -87,8 +88,10 @@ export async function initCommand(ctx: InstallContext, args: InitArgs): Promise<
   const allProposals: InitResult['proposals'] = [];
   const managed: ManagedFile[] = [];
 
-  for (const adapter of adapters) {
-    const renderer = rendererFor(adapter.id);
+  const renderers: ConfigRenderer[] = adapters.map((a) => rendererFor(a.id));
+  if (ctx.scope === 'project') renderers.push(new GitIgnoreRenderer());
+
+  for (const renderer of renderers) {
     const outcome = await planConfiguration(ctx, root, renderer, model, settings, applyOptions);
     await confirmConsentPoints(ctx, outcome, settings);
     const applied = await applyConfiguration(ctx, outcome, settings);
@@ -112,7 +115,7 @@ export async function initCommand(ctx: InstallContext, args: InitArgs): Promise<
         managed.push({
           path: current.path,
           component: `config:${current.kind}`,
-          adapter: adapter.id,
+          adapter: renderer.adapterId,
           sha256: sha256(current.proposed),
           installed_at: new Date().toISOString(),
           product_version: ctx.productVersion,

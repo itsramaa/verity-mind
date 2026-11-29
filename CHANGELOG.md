@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `verity-mind init` writes a top-level `.gitignore` for project scope,
+  excluding the `.verity-mind/` runtime files (`manifest.json`, `backups/`,
+  `runtime.db`) so they are never committed even if the scaffold's nested
+  `.gitignore` is missed. The committed scaffold itself is preserved.
+
 ### Fixed
 
 - Scanner config: the standalone scanner scripts (`dead-code-scanner`,
@@ -22,6 +29,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   false `VERIFIED`.
 - The shared loader guarantees array config fields stay arrays, so a malformed
   or hand-edited `scanners.yml` can no longer crash a scanner.
+- The generated `.cursorignore` / `.ignore` patterns were written as
+  `# __verityMind: …` comments, so they took no effect in the ignore file.
+  They are now plain patterns that actually work; legacy commented lines are
+  stripped on the next run.
+- `verity-mind init` now also merges the checkpoint hook (`.cursor/hooks.json`),
+  so a default-enabled install happens from `init`, not only from `install`.
+- Language detection tagged every project with every language (a missing marker
+  file was treated as "found") and keyed both JS and TS on `package.json`. Now a
+  JS-only project is detected as JS; TS requires `tsconfig.json`.
 
 ## [0.1.2] - 2026-11-29
 

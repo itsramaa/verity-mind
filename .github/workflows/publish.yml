@@ -54,17 +54,26 @@ jobs:
         run: npm config set //registry.npmjs.org/:_authToken "$NODE_AUTH_TOKEN"
 
       # New packages under a "staging required" policy can only be STAGED, not
-      # published live. Existing packages publish normally.
+      # published live. Existing live packages publish normally.
       - name: Publish to npm
         run: |
           name=$(node -p "require('./package.json').name")
-          # `npm view` can exit 0 on a 404, so check the registry HTTP status instead.
+          version=$(node -p "require('./package.json').version")
+
+          # 1) This exact version is already live -> nothing to do.
+          if curl -s -o /dev/null "https://registry.npmjs.org/${name}/${version}"; then
+            echo "::warning::${name}@${version} is already published live. Bump the version in package.json to publish again."
+            exit 1
+          fi
+
+          # 2) The package exists but this version is not live -> it is STAGED.
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://registry.npmjs.org/${name}")
           if [ "$code" = "200" ]; then
-            echo "::info::Package $name is live; publishing to the live registry."
-            npm publish --provenance
-          else
-            echo "::info::Package $name is not live yet (registry HTTP $code); staging the first version."
-            npm stage publish --provenance --access public
-            echo "::warning::First version was STAGED, not live. Promote it in the npm dashboard to make it public: https://www.npmjs.com/package/${name}. Once it is live, re-run this workflow to publish it normally."
+            echo "::warning::${name} exists on the registry, but ${version} is not live yet. It is STAGED. Do not re-run - instead promote it in the npm dashboard: https://www.npmjs.com/package/${name}. After it is live, bump the version and re-run for the next release."
+            exit 1
           fi
+
+          # 3) Brand-new package -> stage the first version.
+          echo "::info::Staging the first version of ${name}."
+          npm stage publish --provenance --access public
+          echo "::warning::${name}@${version} was STAGED, not live. Promote it in the npm dashboard to make it public: https://www.npmjs.com/package/${name}"

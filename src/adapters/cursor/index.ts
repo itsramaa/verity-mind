@@ -61,6 +61,7 @@ function targets(ctx: InstallContext, scope: InstallScope): AdapterTargets {
   return {
     skillsDir: root(['.cursor', 'skills']),
     rulesDir: root(['.cursor', 'rules']),
+    commandsDir: null,
     templatesDir: intelligenceTarget(scope, ctx),
     hooksFile: root(['.cursor', 'hooks.json']),
   };

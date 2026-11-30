@@ -38,7 +38,7 @@ export const ManagedFileSchema = z.looseObject({
   installed_at: z.string().min(1),
   product_version: z.string().min(1),
   /** What kind of file, for agent-configuration files managed by `init`. */
-  type: z.enum(['skill', 'rule', 'template', 'hook', 'instructions', 'ignore', 'config']).optional(),
+  type: z.enum(['skill', 'rule', 'command', 'template', 'hook', 'instructions', 'ignore', 'config']).optional(),
   /** Who owns the file now. */
   ownership: z.enum(['verity-mind', 'shared', 'user']).optional(),
 });

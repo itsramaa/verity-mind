@@ -23,6 +23,11 @@ describe('init', () => {
     expect(existsSync(cursorignore(env))).toBe(true);
   });
 
+  it('does not write AGENTS.md for a global install (no home-dir litter)', async () => {
+    await initCommand(makeContext(env, { assumeYes: true }), { full: false, mode: 'auto' });
+    expect(existsSync(path.join(env.home, 'AGENTS.md'))).toBe(false);
+  });
+
   it('writes nothing in mode off, but still reports the plan', async () => {
     const result = await initCommand(makeContext(env, { assumeYes: true }), { full: false, mode: 'off' });
 
@@ -66,5 +71,49 @@ describe('init', () => {
     expect(result.dryRun).toBe(true);
     expect(result.applied).toBe(0);
     expect(existsSync(coreRule(env))).toBe(false);
+  });
+
+  it('writes the mandate preamble into a project AGENTS.md', async () => {
+    const result = await initCommand(makeContext(env, { assumeYes: true, scope: 'project' }), {
+      full: false,
+      mode: 'auto',
+    });
+
+    const agents = readFileSync(path.join(env.project, 'AGENTS.md'), 'utf8');
+    expect(agents).toContain('# Agent instructions');
+    expect(agents).toContain('Before you call work complete');
+    expect(agents).toContain('<!-- __verityMind:start:agent-instructions v1 -->');
+    expect(result.applied).toBeGreaterThan(0);
+  });
+
+  it('is idempotent: a second run leaves AGENTS.md byte-for-byte unchanged', async () => {
+    const run = () => initCommand(makeContext(env, { assumeYes: true, scope: 'project' }), { full: false, mode: 'auto' });
+    await run();
+    const file = path.join(env.project, 'AGENTS.md');
+    const first = readFileSync(file, 'utf8');
+    await run();
+    expect(readFileSync(file, 'utf8')).toBe(first);
+  });
+
+  it('leaves an existing AGENTS.md untouched without an explicit yes', async () => {
+    const file = path.join(env.project, 'AGENTS.md');
+    writeFileSync(file, '# My notes\nkeep me\n');
+    const result = await initCommand(makeContext(env, { assumeYes: false, interactive: false, scope: 'project' }), {
+      full: false,
+      mode: 'manual',
+    });
+
+    expect(readFileSync(file, 'utf8')).toBe('# My notes\nkeep me\n');
+    expect(result.proposals.some((proposal) => proposal.path === 'AGENTS.md')).toBe(true);
+  });
+
+  it('merges into an existing AGENTS.md, preserving user content, with --yes', async () => {
+    const file = path.join(env.project, 'AGENTS.md');
+    writeFileSync(file, '# My notes\nkeep me\n');
+    await initCommand(makeContext(env, { assumeYes: true, scope: 'project' }), { full: false, mode: 'auto' });
+
+    const merged = readFileSync(file, 'utf8');
+    expect(merged).toContain('keep me');
+    expect(merged).toContain('<!-- __verityMind:start:agent-instructions v1 -->');
   });
 });

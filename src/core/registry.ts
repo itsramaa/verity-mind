@@ -13,7 +13,7 @@ import type { InstallContext } from './context.js';
  * over, and whether it is safe to enable by default.
  */
 
-export type ComponentKind = 'skill' | 'rule' | 'template' | 'hook';
+export type ComponentKind = 'skill' | 'rule' | 'command' | 'template' | 'hook';
 
 export type ComponentOwnership =
   /** VERITY MIND keeps this file in sync on `update`. */
@@ -87,6 +87,17 @@ export const COMPONENTS: readonly Component[] = [
     ownership: 'owned',
     enabledByDefault: true,
     description: 'Rule: never destroy user content or unused code without asking (unused is not dead).',
+  },
+  {
+    id: 'command:verity',
+    kind: 'command',
+    source: 'assets/commands/verity.md',
+    layout: 'file',
+    installName: 'verity.md',
+    nests: true,
+    ownership: 'owned',
+    enabledByDefault: true,
+    description: 'Slash command /verity, for agents that read a commands directory (Trae: .trae/commands).',
   },
   {
     id: 'template:engineering',

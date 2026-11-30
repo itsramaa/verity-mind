@@ -1,6 +1,8 @@
 import { CursorConfigRenderer } from '../adapters/cursor/renderer.js';
 import { GenericConfigRenderer } from '../adapters/generic/renderer.js';
 import { OpenCodeConfigRenderer } from '../adapters/opencode/renderer.js';
+import { TraeConfigRenderer } from '../adapters/trae/renderer.js';
+import type { InstallScope } from '../core/context.js';
 import type { ConfigRenderer, RenderedFile } from './renderer.js';
 import type { InternalConfigModel } from './model.js';
 
@@ -45,14 +47,16 @@ export class GitIgnoreRenderer implements ConfigRenderer {
  * the single place that maps an adapter id to its file layout, so adding an
  * agent means adding a renderer, not touching the manager.
  */
-export function rendererFor(adapterId: string): ConfigRenderer {
+export function rendererFor(adapterId: string, scope: InstallScope): ConfigRenderer {
   switch (adapterId) {
     case 'cursor':
-      return new CursorConfigRenderer();
+      return new CursorConfigRenderer(scope);
+    case 'trae':
+      return new TraeConfigRenderer(scope);
     case 'opencode':
-      return new OpenCodeConfigRenderer();
+      return new OpenCodeConfigRenderer(scope);
     case 'generic':
     default:
-      return new GenericConfigRenderer();
+      return new GenericConfigRenderer(scope);
   }
 }

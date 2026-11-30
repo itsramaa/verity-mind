@@ -40,7 +40,7 @@ async function detect(ctx: InstallContext): Promise<DetectionResult> {
 }
 
 function targets(_ctx: InstallContext, _scope: InstallScope): AdapterTargets {
-  return { skillsDir: null, rulesDir: null, templatesDir: null, hooksFile: null };
+  return { skillsDir: null, rulesDir: null, commandsDir: null, templatesDir: null, hooksFile: null };
 }
 
 export const opencodeAdapter: AgentAdapter = {

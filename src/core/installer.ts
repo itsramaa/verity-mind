@@ -117,6 +117,8 @@ function targetDirectory(adapter: AgentAdapter, ctx: InstallContext, component: 
       return targets.skillsDir;
     case 'rule':
       return targets.rulesDir;
+    case 'command':
+      return targets.commandsDir;
     case 'template':
       return targets.templatesDir;
     case 'hook':
@@ -223,15 +225,20 @@ async function decide(
 }
 
 /**
- * Reduce the shipped hook patch to its live payload.
+ * Reduce the shipped hook patch to the live payload for one adapter.
  *
- * The patch file carries human-readable metadata (`__status`, `__note`) next to
- * the `hooks` document. Only the `hooks` subtree is merged into the agent's
- * config; the metadata never leaves the package.
+ * The patch file is a single asset shared by every adapter, but each agent
+ * consumes hooks in its own schema. A per-adapter subtree under `__<adapterId>`
+ * (e.g. `__trae`) wins when present; otherwise the Cursor-style `hooks` document
+ * is used. Human-readable metadata (`__status`, `__note`) never leaves the
+ * package, and one adapter's subtree is never written into another's config.
  */
-function extractHookPatch(raw: unknown): unknown {
-  if (isPlainObject(raw) && isPlainObject(raw.hooks)) return { hooks: raw.hooks };
-  return raw ?? {};
+function extractHookPatch(raw: unknown, adapterId: string): unknown {
+  if (!isPlainObject(raw)) return raw ?? {};
+  const perAdapter = raw[`__${adapterId}`];
+  if (isPlainObject(perAdapter)) return perAdapter;
+  if (isPlainObject(raw.hooks)) return { hooks: raw.hooks };
+  return raw;
 }
 
 /**
@@ -270,7 +277,7 @@ async function buildHookMerge(
       cause: error,
     });
   }
-  const livePatch = extractHookPatch(patch);
+  const livePatch = extractHookPatch(patch, adapter.id);
 
   const existingText = await readTextIfExists(hooksFile);
   let existing: unknown;

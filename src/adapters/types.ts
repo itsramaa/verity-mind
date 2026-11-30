@@ -28,6 +28,8 @@ export interface AdapterTargets {
   skillsDir: string | null;
   /** Directory that receives one file per rule. */
   rulesDir: string | null;
+  /** Directory that receives one file per slash command, if the agent has them. */
+  commandsDir: string | null;
   /** Directory that receives the seeded project intelligence tree. */
   templatesDir: string | null;
   /** JSON config file that hook entries are merged into, if the agent has one. */

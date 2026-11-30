@@ -7,8 +7,27 @@
         "event": "stop",
         "description": "Before the session ends or context compacts, record the current task checkpoint to the VERITY MIND runtime store so an interrupted task can be resumed.",
         "command": "verity-mind checkpoint",
-        "note": "Requires verity-mind on PATH (global install) or available via npx. The exact field name (command/action/...) must match your agent's documented hooks schema; adjust before relying on it."
+        "note": "Cursor-style flat hook entry (lowercase event, top-level command)."
       }
     ]
+  },
+  "__trae": {
+    "version": 1,
+    "hooks": {
+      "Stop": [
+        {
+          "__verityMind": true,
+          "id": "verity-mind-checkpoint",
+          "loop_limit": 5,
+          "hooks": [
+            {
+              "type": "command",
+              "command": "verity-mind checkpoint",
+              "timeout": 30
+            }
+          ]
+        }
+      ]
+    }
   }
 }

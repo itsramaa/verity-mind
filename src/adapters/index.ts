@@ -2,6 +2,7 @@ import type { AgentAdapter } from './types.js';
 import { cursorAdapter } from './cursor/index.js';
 import { genericAdapter } from './generic/index.js';
 import { opencodeAdapter } from './opencode/index.js';
+import { traeAdapter } from './trae/index.js';
 
 /**
  * Every adapter this build knows about, in preference order.
@@ -10,7 +11,12 @@ import { opencodeAdapter } from './opencode/index.js';
  * installer writes to all of them, because a user running Cursor and a second
  * agent wants the skill in both places.
  */
-export const ADAPTERS: readonly AgentAdapter[] = [cursorAdapter, opencodeAdapter, genericAdapter];
+export const ADAPTERS: readonly AgentAdapter[] = [
+  cursorAdapter,
+  traeAdapter,
+  opencodeAdapter,
+  genericAdapter,
+];
 
 export function findAdapter(id: string): AgentAdapter | undefined {
   return ADAPTERS.find((adapter) => adapter.id === id);

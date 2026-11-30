@@ -19,6 +19,8 @@ export type SkillRecord = {
     | 'cursor-project'
     /** Cursor's built-in skills, shipped under the user's `~/.cursor/skills-cursor`. */
     | 'cursor-builtin'
+    | 'trae-global'
+    | 'trae-project'
     | 'agents-global'
     | 'agents-project';
   path: string;
@@ -31,6 +33,8 @@ const DISCOVERY_ROOTS: ReadonlyArray<{ source: SkillRecord['source']; make: (ctx
   { source: 'cursor-global', make: (ctx) => path.join(ctx.home, '.cursor', 'skills') },
   { source: 'cursor-project', make: (ctx) => path.join(ctx.projectRoot, '.cursor', 'skills') },
   { source: 'cursor-builtin', make: (ctx) => path.join(ctx.home, '.cursor', 'skills-cursor') },
+  { source: 'trae-global', make: (ctx) => path.join(ctx.home, '.trae', 'skills') },
+  { source: 'trae-project', make: (ctx) => path.join(ctx.projectRoot, '.trae', 'skills') },
   { source: 'agents-global', make: (ctx) => path.join(ctx.home, '.agents', 'skills') },
   { source: 'agents-project', make: (ctx) => path.join(ctx.projectRoot, '.agents', 'skills') },
 ];

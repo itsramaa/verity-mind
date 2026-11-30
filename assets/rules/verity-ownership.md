@@ -2,6 +2,7 @@
 description: VERITY MIND ownership discipline. Applies whenever a change would destroy or overwrite something.
 globs:
   - "**/*"
+alwaysApply: true
 ---
 
 # VERITY MIND ownership rule

@@ -74,7 +74,6 @@ export const SECTION_END_PREFIX = '<!-- __verityMind:end:';
 export const SECTION_START_LEGACY = '<!-- __verityMind:start -->';
 export const SECTION_END_LEGACY = '<!-- __verityMind:end -->';
 
-// @ts-nocheck
 /** Build the start fence for a rule. */
 export function makeSectionStart(ruleName: string, version?: string): string {
   return `${SECTION_START_PREFIX}${ruleName} v${version ?? '1'} -->`;
@@ -176,7 +175,9 @@ export function upsertSection(existing: string | null, ruleName: string, body: s
     newLines.push(makeSectionEnd(ruleName));
   }
 
-  return newLines.join('\n') + '\n';
+  // Collapse trailing newlines to exactly one so a re-run over our own output
+  // is byte-identical (an ever-growing tail would make every run a "change").
+  return `${newLines.join('\n').replace(/\n+$/, '')}\n`;
 }
 
 /** Strip the legacy single-fence format entirely. */

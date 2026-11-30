@@ -2,6 +2,7 @@
 description: VERITY MIND core discipline. Applies to all engineering work in this project.
 globs:
   - "**/*"
+alwaysApply: true
 ---
 
 # VERITY MIND core rules

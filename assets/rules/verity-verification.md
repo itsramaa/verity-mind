@@ -2,6 +2,7 @@
 description: VERITY MIND verification discipline. Applies when work is being finished or reported as done.
 globs:
   - "**/*"
+alwaysApply: true
 ---
 
 # VERITY MIND verification rule

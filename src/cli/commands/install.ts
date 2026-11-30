@@ -1,11 +1,21 @@
 import { confirm, isCancel } from '@clack/prompts';
 import type { AgentAdapter } from '../../adapters/index.js';
+import { buildConfigModel } from '../../configuration/builder.js';
+import {
+  applyAgentConfiguration,
+  configManagedFiles,
+  instructionsOnly,
+  recordConfigFiles,
+  resolveConfigSettings,
+} from '../../configuration/agent-config.js';
+import { rendererFor } from '../../configuration/renderers.js';
 import { AbortedError, UsageError, VerityError } from '../../core/errors.js';
 import { detectAdapters, requireSelection } from '../../core/discovery.js';
 import { applyInstallPlan, buildInstallPlan, type PlannedOp } from '../../core/installer.js';
 import { withScopeLock } from '../../core/lock.js';
 import { loadManifest, manifestFile, emptyManifest } from '../../core/manifest.js';
 import { COMPONENTS, componentsFor, type Component } from '../../core/registry.js';
+import type { AdapterRecord } from '../../core/schema.js';
 import type { InstallContext } from '../../core/context.js';
 import { promptAgents, promptComponents, promptScope } from './install-prompt.js';
 
@@ -124,6 +134,8 @@ export async function installCommand(ctx: InstallContext, flags?: InstallFlags):
     const manifest = emptyManifest(active, active.scope, report.all.map((entry) => entry.record));
     const result = await applyInstallPlan(active, plan, manifest, report.all.map((entry) => entry.record));
 
+    await writeInstructions(active, adapters, report.all.map((entry) => entry.record));
+
     return {
       command: 'install',
       exitCode: result.conflicts.length > 0 && !active.force ? 4 : 0,
@@ -154,6 +166,28 @@ export function shortenPath(target: string, home: string): string {
   return target;
 }
 
+/**
+ * Write the shared instruction file (`AGENTS.md`) for a fresh install.
+ *
+ * `install` copies the raw components itself, so only the `instructions` kind
+ * is rendered here - rendering rules again would collide with that copy and
+ * make a following `update` report conflicts. This mirrors `init` so a single
+ * command leaves the agent with the mandate it is supposed to follow.
+ */
+async function writeInstructions(
+  ctx: InstallContext,
+  adapters: readonly AgentAdapter[],
+  adapterRecords: readonly AdapterRecord[],
+): Promise<void> {
+  const root = ctx.scope === 'project' ? ctx.projectRoot : ctx.home;
+  const model = await buildConfigModel(ctx);
+  const settings = await resolveConfigSettings(ctx);
+  const renderers = adapters.map((adapter) => instructionsOnly(rendererFor(adapter.id, ctx.scope)));
+  const options = { dryRun: ctx.dryRun, assumeYes: ctx.assumeYes, interactive: ctx.interactive };
+  const outcomes = await applyAgentConfiguration(ctx, root, renderers, model, settings, options);
+  await recordConfigFiles(ctx, adapterRecords, configManagedFiles(outcomes, ctx));
+}
+
 /** Resolve a comma-separated `--components` list, or fail with the valid ids. */
 function resolveComponents(spec: string): Component[] {
   const ids = spec
@@ -179,6 +213,7 @@ function resolveComponents(spec: string): Component[] {
 function componentLabel(component: Component): string {
   if (component.kind === 'skill') return 'skill';
   if (component.kind === 'rule') return `rule:${component.installName.replace(/\.[a-z]+$/i, '')}`;
+  if (component.kind === 'command') return `command:${component.installName.replace(/\.[a-z]+$/i, '')}`;
   if (component.kind === 'template') return 'scaffold';
   if (component.kind === 'hook') return 'hooks';
   return component.id;

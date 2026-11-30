@@ -2,16 +2,14 @@
 name: verity-mind
 description: >-
   VERITY MIND engineering discipline. Activate for any technical work in this
-  project: implementing, debugging, reviewing, analyzing impact, finding
-  existing logic, cleaning code, planning tests, evaluating trade-offs,
-  decomposing goals, or managing task state. Accepts both /verity commands and
-  natural-language engineering questions. The skill internally classifies the
-  intent (execute / critique / decide / clean / verify / plan / track / config)
-  to route to the right capability, so it also activates when the user simply
-  asks "why does this fail?", "how should I do X?", "what's the optimal way?",
-  "is this approach right?" without an explicit /verity prefix. Enforces
-  understand-before-execute, reuse-before-reinvent, challenge-before-agree, and
-  evidence-before-completion.
+  project: implementing, debugging, reviewing, analyzing impact, finding existing
+  logic, cleaning code, planning tests, evaluating trade-offs, decomposing goals,
+  or managing task state. Accepts /verity commands and natural-language
+  engineering questions ("why does this fail?", "how should I do X?", "what's
+  optimal?", "is this right?"); it classifies the intent (execute / critique /
+  decide / clean / verify / plan / track / config) to route to the right
+  capability. Enforces understand-before-execute, reuse-before-reinvent,
+  challenge-before-agree, evidence-before-completion.
 capabilities:
   [
     discovery,

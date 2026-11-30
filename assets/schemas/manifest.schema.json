@@ -101,6 +101,7 @@
             "enum": [
               "skill",
               "rule",
+              "command",
               "template",
               "hook",
               "instructions",
@@ -163,6 +164,7 @@
             "enum": [
               "skill",
               "rule",
+              "command",
               "template",
               "hook",
               "instructions",

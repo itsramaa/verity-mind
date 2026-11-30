@@ -48,6 +48,7 @@ function targets(ctx: InstallContext, scope: InstallScope): AdapterTargets {
   return {
     skillsDir: path.join(base, 'skills'),
     rulesDir: path.join(base, 'rules'),
+    commandsDir: null,
     templatesDir: scope === 'project' ? intelligenceDir(ctx.projectRoot) : null,
     hooksFile: null,
   };

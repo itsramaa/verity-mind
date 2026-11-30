@@ -1,16 +1,18 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CursorConfigRenderer } from '../../src/adapters/cursor/renderer.js';
 import { GenericConfigRenderer } from '../../src/adapters/generic/renderer.js';
+import { OpenCodeConfigRenderer } from '../../src/adapters/opencode/renderer.js';
 import { parseRuleFile } from '../../src/configuration/builder.js';
 import { isNoChange, lineDiff } from '../../src/configuration/diff.js';
 import { planConfiguration } from '../../src/configuration/manager.js';
 import { mergeIgnore, ownershipAfterMerge, upsertSection, upsertSections } from '../../src/configuration/merge.js';
 import { resolveConfigurationManagement } from '../../src/configuration/modes.js';
 import { classifyOwnership } from '../../src/configuration/ownership.js';
-import { renderMdc } from '../../src/configuration/renderer.js';
+import { rendererFor } from '../../src/configuration/renderers.js';
+import { renderInstructionSectionsAsMap, renderMdc } from '../../src/configuration/renderer.js';
 import type { InternalConfigModel } from '../../src/configuration/model.js';
 import { validateRenderedConfig, hasBlockingIssues } from '../../src/configuration/validator.js';
 import { createContext } from '../../src/core/context.js';
@@ -153,6 +155,78 @@ describe('renderers', () => {
   it('renderMdc collapses the description to one line', () => {
     const content = renderMdc({ name: 'x', description: 'a  b', globs: [], alwaysApply: false, body: 'body' });
     expect(content).toContain('description: a b');
+  });
+});
+
+describe('AGENTS.md scope gating (P2-H)', () => {
+  it('emits AGENTS.md for a project install and omits it for a global one (cursor)', () => {
+    const projectPaths = new CursorConfigRenderer('project').render(model()).map((file) => file.path);
+    const globalPaths = new CursorConfigRenderer('global').render(model()).map((file) => file.path);
+    expect(projectPaths).toContain('AGENTS.md');
+    expect(globalPaths).not.toContain('AGENTS.md');
+    // The native rules and ignore file are still written at both scopes.
+    expect(globalPaths).toContain('.cursorignore');
+    expect(globalPaths.some((file) => file.endsWith('.mdc'))).toBe(true);
+  });
+
+  it('emits nothing for a global generic install and AGENTS.md for a project one', () => {
+    expect(new GenericConfigRenderer('global').render(model())).toEqual([]);
+    expect(new GenericConfigRenderer('project').render(model()).map((file) => file.path)).toEqual(['AGENTS.md']);
+  });
+
+  it('keeps the ignore file but drops AGENTS.md for a global opencode install', () => {
+    expect(new OpenCodeConfigRenderer('global').render(model()).map((file) => file.path)).toEqual(['.ignore']);
+    expect(new OpenCodeConfigRenderer('project').render(model()).map((file) => file.path)).toEqual(['AGENTS.md', '.ignore']);
+  });
+
+  it('threads the scope through rendererFor for every adapter', () => {
+    for (const id of ['cursor', 'trae', 'opencode', 'generic']) {
+      const paths = rendererFor(id, 'global').render(model()).map((file) => file.path);
+      expect(paths, `${id} must not emit AGENTS.md at global scope`).not.toContain('AGENTS.md');
+    }
+    expect(rendererFor('cursor', 'project').render(model()).map((file) => file.path)).toContain('AGENTS.md');
+  });
+});
+
+describe('shipped rule assets (P1-C)', () => {
+  const shippedRules = ['verity-core', 'verity-verification', 'verity-ownership'];
+
+  it('marks every shipped rule alwaysApply so it stays active in Cursor and Trae', () => {
+    for (const name of shippedRules) {
+      const file = path.join(repoRoot(), 'assets', 'rules', `${name}.md`);
+      const rule = parseRuleFile(name, readFileSync(file, 'utf8'));
+      expect(rule.alwaysApply, `${name} should be alwaysApply: true`).toBe(true);
+      expect(rule.globs.length, `${name} should declare globs`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('instruction sections (preamble injection)', () => {
+  it('carries the preamble as an agent-instructions section plus one per rule', () => {
+    const sections = renderInstructionSectionsAsMap(model());
+    expect(sections.get('agent-instructions')?.body).toBe('Project rules here.');
+    expect([...sections.keys()]).toEqual(['agent-instructions', 'core']);
+  });
+
+  it('writes the preamble inside its own fence', () => {
+    const doc = upsertSections(null, renderInstructionSectionsAsMap(model()));
+    expect(doc).toContain('<!-- __verityMind:start:agent-instructions v1 -->');
+    expect(doc).toContain('Project rules here.');
+    expect(doc).toContain('<!-- __verityMind:end:agent-instructions -->');
+  });
+
+  it('replaces the preamble in place without stacking duplicate fences', () => {
+    const first = upsertSections(null, renderInstructionSectionsAsMap(model()));
+    const second = upsertSections(first, renderInstructionSectionsAsMap(model({ instructions: 'Updated preamble.' })));
+    expect(second.match(/__verityMind:start:agent-instructions/g)).toHaveLength(1);
+    expect(second).toContain('Updated preamble.');
+    expect(second).not.toContain('Project rules here.');
+  });
+
+  it('preserves user content outside the fences', () => {
+    const merged = upsertSections('# My notes\nkeep me\n', renderInstructionSectionsAsMap(model()));
+    expect(merged).toContain('keep me');
+    expect(merged).toContain('Project rules here.');
   });
 });
 

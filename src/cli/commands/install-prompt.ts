@@ -90,6 +90,8 @@ function componentLabel(component: Component): string {
       return 'Rule: verity-verification (evidence before completion)';
     case 'rule:verity-ownership':
       return 'Rule: verity-ownership (never destroy without asking)';
+    case 'command:verity':
+      return 'Command: /verity (slash command, for agents with a commands directory)';
     case 'template:engineering':
       return 'Scaffold: .verity-mind/ (project intelligence, seeded once)';
     case 'hook:lifecycle':

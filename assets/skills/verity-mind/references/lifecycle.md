@@ -36,7 +36,10 @@ implementation, after test planning, after test execution, after verification,
 and before any context compaction if the window allows it. A checkpoint is what
 makes resume possible.
 
-**CLI command:** `verity-mind checkpoint --task-id <id> [--state STATE] [--owner <o>] [--note <text>]`
+**CLI command:** `verity-mind checkpoint [--task-id <id>] [--state STATE] [--owner <o>] [--note <text>]`
+
+`--task-id` defaults to the working directory's name, so unrelated projects do
+not share one task record. Name it explicitly for concurrent tasks.
 
 See `cli.md` for the full CLI reference including `task list`, `task show`,
 `task start`, and `goal` commands.

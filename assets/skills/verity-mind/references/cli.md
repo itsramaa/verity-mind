@@ -38,6 +38,10 @@ verity-mind checkpoint --task-id <id> [--state STATE] [--owner <o>] [--objective
 `--state` is one of: `CREATED`, `IN_PROGRESS`, `BLOCKED`, `INTERRUPTED`,
 `VERIFYING`, `FAILED`, `PARTIAL`, `COMPLETE`. Default: `IN_PROGRESS`.
 
+`--task-id` defaults to the working directory's name, so checkpoints from
+different projects do not collide on a single `default` task. Pass it explicitly
+to keep several tasks apart in one directory.
+
 Take a checkpoint after each milestone - discovery, impact, plan, implement,
 test plan, test run, verification, and before context compaction. See
 `lifecycle.md`.
@@ -75,7 +79,7 @@ incompatible runtimes before you build on top of them.
 - `--force` - replace even foreign or modified files (with a backup).
 - `-y, --yes` - do not prompt.
 - `--with-hooks` - merge the checkpoint hook entries into the agent hooks file.
-- `--agent <id>` - target a specific agent (`cursor`, `opencode`, `generic`).
+- `--agent <id>` - target a specific agent (`cursor`, `trae`, `opencode`, `generic`).
 - `--json` - emit one machine-readable JSON document.
 - `-v, --verbose` - show debug lines.
 

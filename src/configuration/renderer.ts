@@ -60,9 +60,22 @@ export function renderInstructionSections(model: InternalConfigModel): string {
   return parts.join('\n\n');
 }
 
-/** Build the per-rule fence sections map for the instructions file. */
+/**
+ * The stable section name that carries `model.instructions` (the mandate
+ * preamble) in a shared instruction file. It is not a rule, so it sits apart
+ * from the per-rule fences and is updated in place like any other section.
+ */
+export const INSTRUCTION_SECTION_NAME = 'agent-instructions';
+
+/**
+ * Build the fence sections map for the instructions file.
+ *
+ * The preamble is the first section so an untouched file starts with the
+ * mandate, then each rule follows in its own fence.
+ */
 export function renderInstructionSectionsAsMap(model: InternalConfigModel): Map<string, { body: string; version: string }> {
   const sections = new Map<string, { body: string; version: string }>();
+  sections.set(INSTRUCTION_SECTION_NAME, { body: model.instructions.trim(), version: '1' });
   for (const rule of model.rules) {
     sections.set(rule.name, { body: rule.body.trim(), version: '1' });
   }

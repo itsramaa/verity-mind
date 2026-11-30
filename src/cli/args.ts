@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { UsageError } from '../core/errors.js';
 
@@ -81,6 +82,19 @@ export interface ParsedCli {
   options: CliOptions;
 }
 
+/**
+ * The default task id when `--task-id` is omitted.
+ *
+ * A single constant ("default") meant every checkpoint - in every project -
+ * landed on the same task row, so unrelated work collided. Deriving the id from
+ * the working directory scopes the default to the project the agent is in; pass
+ * `--task-id` explicitly to keep several tasks apart in one directory.
+ */
+export function defaultTaskId(cwd: string): string {
+  const name = path.basename(cwd).trim();
+  return name.length > 0 ? name : 'default';
+}
+
 export function parseCliArgs(argv: string[]): ParsedCli {
   let parsed: { values: NodeJS.Dict<string | string[] | boolean>; positionals: string[] };
   try {
@@ -121,7 +135,7 @@ export function parseCliArgs(argv: string[]): ParsedCli {
       help: Boolean(values.help),
       version: Boolean(values.version),
       checkForUpdates: Boolean(values['check-for-updates']),
-      taskId: typeof values['task-id'] === 'string' ? values['task-id'] : 'default',
+      taskId: typeof values['task-id'] === 'string' ? values['task-id'] : defaultTaskId(process.cwd()),
       state: typeof values.state === 'string' ? values.state : undefined,
       owner: typeof values.owner === 'string' ? values.owner : undefined,
       objective: typeof values.objective === 'string' ? values.objective : undefined,

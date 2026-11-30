@@ -20,12 +20,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { loadScannerConfig, globToRegExp } from './lib/scanner-config.mjs';
+import { SCANNER_DEFAULTS } from './lib/scanner-defaults.mjs';
 
-const DEFAULT_CONFIG = {
-  testPatterns: ['**/*.test.{ts,tsx,js,jsx}', '**/*.spec.{ts,tsx,js,jsx}'],
-  resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs'],
-  excludePatterns: ['**/fixtures/**', '**/mocks/**', '**/__mocks__/**'],
-};
+const DEFAULT_CONFIG = SCANNER_DEFAULTS['stale-test-checker'] ?? {};
 
 const config = loadScannerConfig('stale-test-checker', DEFAULT_CONFIG);
 const SOURCE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']); // test files only

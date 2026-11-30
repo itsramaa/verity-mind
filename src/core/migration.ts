@@ -10,7 +10,7 @@ import { MANIFEST_SCHEMA_VERSION, type Manifest } from './schema.js';
  *
  * v0.1 ships exactly one schema version and therefore an empty list. The
  * machinery exists now because retrofitting migrations after users have data is
- * the failure mode the PRD calls out under "update merusak knowledge"; adding an
+ * the failure mode "update destroys knowledge"; adding an
  * entry later is cheap, recovering without one is not.
  */
 

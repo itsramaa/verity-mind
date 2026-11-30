@@ -1,19 +1,22 @@
-import { NotImplementedError } from '../core/errors.js';
+import { createDiscoveryEngine } from './discovery/index.js';
+import { createKnowledgeStore } from './knowledge/index.js';
+import type { DiscoveryEngine } from './discovery/index.js';
+import type { KnowledgeStore, MarkStaleResult } from './knowledge/index.js';
 
 /**
- * Project intelligence (PRD §6.1, §8).
+ * Project intelligence.
  *
  * This folder is the skeleton the installer ships so import paths are stable
  * from v0.1 onward. Its real work - discovering a repository's stack, domains,
  * contracts, and test surface, then persisting the result as YAML plus
- * Markdown under `.verity-mind/` - lands in v0.2.
+ * Markdown under `.verity-mind/` - lives in `discovery/` and `knowledge/`.
  *
- * Until then every entry point is an explicit `NotImplementedError` naming the
- * milestone, so nothing in this package pretends to understand a codebase it has
- * not actually analysed.
+ * The create/read/update/delete contract for each `.verity-mind/` file class is
+ * the machine-readable policy `assets/skills/verity-mind/lifecycle.yml`; the
+ * narrative is in `assets/skills/verity-mind/references/intelligence.md`.
  */
 
-/** A structured fact about the project, with a confidence status per PRD §8.3. */
+/** A structured fact about the project, with a confidence status per `references/intelligence.md`. */
 export type KnowledgeStatus = 'confirmed' | 'discovered' | 'inferred' | 'unknown' | 'stale';
 
 export interface KnowledgeFact {
@@ -29,12 +32,5 @@ export interface ProjectIntelligence {
   facts: KnowledgeFact[];
 }
 
-/** Build the initial intelligence tree for a codebase. */
-export async function initIntelligence(): Promise<ProjectIntelligence> {
-  throw new NotImplementedError('`/verity init` - building project intelligence', 'v0.2');
-}
-
-/** Incrementally refresh intelligence after a codebase change. */
-export async function updateIntelligence(): Promise<ProjectIntelligence> {
-  throw new NotImplementedError('`/verity update` - incremental project intelligence', 'v0.2');
-}
+export { createDiscoveryEngine, createKnowledgeStore };
+export type { DiscoveryEngine, KnowledgeStore, MarkStaleResult };

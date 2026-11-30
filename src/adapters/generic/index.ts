@@ -14,7 +14,7 @@ import {
 /**
  * Generic Agent Skills adapter.
  *
- * Reads the remaining discovery locations from PRD §10 - `~/.agents/skills/` and
+ * Reads the remaining discovery locations - `~/.agents/skills/` and
  * `.agents/skills/` - which are the agent-neutral locations rather than any one
  * product's. It has no rules directory of its own and no hooks file, so those
  * capabilities are reported as absent instead of guessed at.

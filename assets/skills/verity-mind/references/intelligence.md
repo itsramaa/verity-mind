@@ -48,3 +48,25 @@ Every important fact carries a status. Rules for moving between them:
 YAML holds facts, config, relationships, confidence, and status. Markdown holds
 explanations, architecture, conventions, ADRs, and lessons learned. Every
 structured file carries a `version`.
+
+## File lifecycle policy
+
+Which `.verity-mind/` files VERITY MIND may create, read, refresh, mark stale,
+and remove is defined in one machine-readable policy:
+`assets/skills/verity-mind/lifecycle.yml` (shipped with the skill, not part of
+the seeded knowledge base — it governs how the knowledge base is managed).
+
+The policy lists every class of files under `.verity-mind/` with four fields:
+
+- **C (create on install)** — `seed` = created once if absent, then user-owned,
+  never overwritten on `update`; `owned` = kept in sync by VERITY MIND.
+- **R (readers)** — the commands/scripts that read the class.
+- **U (update on `verity update`)** — how the class is refreshed and what
+  triggers it; merges preserve user-owned `confirmed` entries.
+- **D (delete)** — never auto-delete user content; only `owned` files may be
+  removed by `uninstall`.
+
+A test (`tests/intelligence/lifecycle.test.ts`) proves that every file shipped
+in `templates/.verity-mind/` is claimed by exactly one class, so no template
+file is unmanaged or claimed twice. `loadLifecyclePolicy` in
+`src/intelligence/lifecycle.ts` reads the policy at runtime.

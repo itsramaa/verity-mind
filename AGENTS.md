@@ -31,6 +31,27 @@ maintain the project itself.
   users' environments. Keep them free of anything specific to this repo.
 - Contributor tooling (CI, build scripts, this file) stays out of the payload.
 
+## The awareness loop (keep it closed)
+
+The product's value is that an agent is *told* to run deterministic checks and
+something enforces them. A capability no artifact tells the agent to execute -
+a script it never runs, a lifecycle rule with no enforcement, a mandate the CLI
+never checks - is a lie, not a feature. Keep these wired to each other:
+
+- `assets/rules/` - the mandate: which checks the agent must run.
+- `assets/skills/verity-mind/` - the routing, the `scripts/` those rules point
+  at, `lifecycle.yml` (the CRUD contract for `.verity-mind/`), and the
+  `references/`.
+- `templates/.verity-mind/` - the scaffold those files manage.
+- `src/cli/commands/update.ts` and `doctor.ts` - the enforcement: the
+  knowledge gate that runs the checks and fails loudly.
+
+When you add or change any one of these, update the matching cross-references
+in the same change and re-check the loop still closes end to end. Everything
+under `assets/` and `templates/` stays user-facing (no `src/` paths, test names,
+or contributor-only context); referencing shipped behavior like `verity-mind
+doctor` or `lifecycle.yml` is fine.
+
 ## Repo hygiene
 
 - Product docs (`PRD.md`, `PRODUCT.md`, `ADDITIONAL(S).md`, `docs/decisions.md`)

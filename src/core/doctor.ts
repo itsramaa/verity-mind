@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { detectGraphify } from '../integrations/graphify/index.js';
 import { validateEngineeringTemplates } from '../intelligence/validation/index.js';
+import { runScript } from './shared/skill-scripts.js';
 import { verifyAssets, COMPONENTS } from './registry.js';
 import { loadConfig } from './config-manager.js';
 import { isDirectory } from './fs-atomic.js';
@@ -73,6 +74,7 @@ export async function runDoctor(
   add(await templateIntegrityCheck(ctx));
   add(graphifyCheck(ctx));
   add(hooksCheck(manifest));
+  if (ctx.scope === 'project') add(knowledgeBaseCheck(ctx));
 
   const failCount = checks.filter((check) => check.status === 'fail').length;
   return { checks, exitCode: failCount === 0 ? 0 : 1 };
@@ -222,4 +224,57 @@ function hooksCheck(manifest: Manifest | null): DoctorCheck {
 function parseVersion(version: string): number[] {
   const match = version.match(/(\d+)(?:\.(\d+))?/);
   return [Number(match?.[1] ?? 0), Number(match?.[2] ?? 0)];
+}
+
+/**
+ * The knowledge-base gate the /verity skill promises: knowledge documents must
+ * be well-formed (knowledge-validator) and the test suite still matches its
+ * source (stale-test-checker).
+ *
+ * A malformed knowledge base is a hard fail - it means the docs the system
+ * relies on are invalid. Stale tests are a warning - they need attention but do
+ * not block an install. An unseeded knowledge base is a warning telling the
+ * user to run `verity init`.
+ */
+function knowledgeBaseCheck(ctx: InstallContext): DoctorCheck {
+  const knowledgeValid = runScript(ctx, 'knowledge-validator', [], ctx.projectRoot);
+  const staleCheck = runScript(ctx, 'stale-test-checker', [], ctx.projectRoot);
+
+  const knowledgeIssues = Array.isArray(knowledgeValid.parsed?.issues)
+    ? (knowledgeValid.parsed!.issues as string[])
+    : [];
+  const knowledgeReason = knowledgeValid.parsed?.reason ? String(knowledgeValid.parsed.reason) : null;
+
+  // No knowledge base seeded yet is a warning, not a hard failure.
+  if (!knowledgeValid.ok && knowledgeReason !== null) {
+    return {
+      id: 'knowledge-base',
+      status: 'warn',
+      detail: `Knowledge base not seeded (${knowledgeReason}); run \`verity-mind init\` to create it.`,
+    };
+  }
+  if (!knowledgeValid.ok) {
+    return {
+      id: 'knowledge-base',
+      status: 'fail',
+      detail: `${knowledgeIssues.length} knowledge document issue(s): ${knowledgeIssues.join('; ')}`,
+      evidence: knowledgeIssues,
+    };
+  }
+
+  const staleList = Array.isArray(staleCheck.parsed?.stale) ? (staleCheck.parsed!.stale as unknown[]) : [];
+  if (!staleCheck.ok && staleList.length > 0) {
+    return {
+      id: 'knowledge-base',
+      status: 'warn',
+      detail: `stale-test-checker: ${staleList.length} stale test import(s) need updating.`,
+      evidence: staleList as string[],
+    };
+  }
+
+  return {
+    id: 'knowledge-base',
+    status: 'pass',
+    detail: 'Knowledge documents are well-formed and the test suite matches its source.',
+  };
 }

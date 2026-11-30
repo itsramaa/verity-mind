@@ -5,7 +5,7 @@ import { VerityError } from '../errors.js';
 import { runCommand, type CommandResult } from './process-runner.js';
 
 /**
- * The closed registry of skill scripts (PRD extension §7, SCR-02/SCR-03).
+ * The closed registry of skill scripts.
  *
  * An agent launches a deterministic check the same way on any supported host.
  * Launching only a name from this registry - never an arbitrary path - is what

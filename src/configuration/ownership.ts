@@ -1,5 +1,5 @@
 /**
- * File ownership (PRD extension §6).
+ * File ownership.
  *
  * The manifest must never treat a whole file as VERITY MIND's just because it
  * wrote into it. A file that only contains VERITY MIND entries is `verity-mind`

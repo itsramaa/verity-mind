@@ -23,3 +23,7 @@ No task is reported as complete without a verification status attached:
 - Before claiming `COMPLETE`, run `knowledge-validator` + `stale-test-checker`
   as a final gate. A green test suite is necessary but not sufficient - the
   checks must actually exercise the behavior the acceptance criteria describe.
+  A check you did not run means the task is not `COMPLETE`.
+- The gate is enforced by `verity-mind doctor`; the CRUD contract for the
+  `.verity-mind/` knowledge base is the `lifecycle.yml` policy shipped with the
+  `/verity` skill.

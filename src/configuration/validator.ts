@@ -1,7 +1,7 @@
 import type { InternalConfigModel } from './model.js';
 
 /**
- * Post-render validation (PRD extension CFG-11).
+ * Post-render validation.
  *
  * A rendered configuration is not trusted until it is checked: every rule must
  * carry the metadata its adapter needs, and the ignore set must not silently

@@ -1,5 +1,5 @@
 /**
- * Runtime data model for tasks and checkpoints (PRD §13).
+ * Runtime data model for tasks and checkpoints.
  *
  * Kept in its own module so the store implementation and the public factory
  * can both name these types without a circular import.

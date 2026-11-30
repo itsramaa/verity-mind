@@ -1,5 +1,5 @@
 /**
- * Configuration management modes (PRD extension §2).
+ * Configuration management modes.
  *
  * The mode controls how aggressively VERITY MIND touches agent config files.
  * `manual` is the default: it always shows a diff and asks before writing.

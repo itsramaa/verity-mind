@@ -1,6 +1,6 @@
 /**
  * The internal configuration model - the single source that every adapter
- * renderer turns into its native format (PRD extension §3.4).
+ * renderer turns into its native format.
  *
  * One model, many renderers: the knowledge and intent live here, and each
  * agent's file layout, frontmatter, and ignore syntax is applied by that

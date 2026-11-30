@@ -17,7 +17,7 @@ export const ConfigSchema = z.looseObject({
   /** How many backup directories to keep per machine. */
   backup_retention: z.number().int().min(0).max(100),
   /**
-   * Agent-configuration management preferences (PRD extension §2). Stored as a
+   * Agent-configuration management preferences. Stored as a
    * loose object; the full default shape lives in `configuration/modes.ts` so
    * this module does not depend on it.
    */

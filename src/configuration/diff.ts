@@ -1,6 +1,6 @@
 /**
  * A small, dependency-free line diff for showing the user exactly what a
- * configuration change will do (PRD extension §2.3, CFG-03).
+ * configuration change will do.
  *
  * This is not a full LCS engine; it reports which lines are removed from the
  * current content and which are added, which is what the approval prompt needs.

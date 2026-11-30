@@ -97,11 +97,35 @@ classified the same way; the intent is decided by the outcome, not the prefix.
 
 If the intent is unclear, ask one focused question; do not guess.
 
+## Unclear or garbled input
+
+Users sometimes type without a clear format, misspell, or mix several topics
+into one message. When that happens:
+
+- Do not force the input into one intent just because a keyword matches.
+- If one sentence asks for two intents (e.g. "clean this and verify it"), run
+  them in sequence - `clean`, then `verify` - rather than picking one.
+- If the intent is genuinely unclear, **do not reach for this skill.** Say the
+  intent is unclear and ask one focused question. Do not guess.
+
+Examples of unclear input and how to handle it:
+
+| User input                              | Likely intent                  | Action                                              |
+| --------------------------------------- | ------------------------------ | --------------------------------------------------- |
+| "crud ke template is a lie"            | Critique of `.verity-mind/` wiring | `/verity critic` (intent: `critique`)         |
+| "strategy for wiring rules skills tpl" | Architecture decision          | `/verity think` (intent: `decide`)                |
+| "can I delete this file"               | Ownership decision             | Ask one focused question about which file           |
+| garbled / heavy typo                    | Unclassifiable                 | "What do you mean? I'm not sure." (do not act)     |
+
 ## Deterministic checks (scripts)
 
 For work whose result must be reproducible and provable, run the scripts in
 `scripts/` rather than relying on reasoning alone. Each script prints a
 structured result and a clear exit code, and must be run before it is trusted:
+
+A script you have not run is not evidence. Listing a check and never executing
+it is claiming a lie, not a capability - so if a rule or reference names a
+script, run it before the task is `COMPLETE`.
 
 - `environment-detector` - runtime, package manager, tools, MCP present.
 - `project-scanner` - structure and metadata of the codebase.
@@ -122,6 +146,32 @@ structured result and a clear exit code, and must be run before it is trusted:
 The AI decides the engineering work; scripts perform the deterministic checks
 whose results must be consistent and verifiable. If a script fails, the task is
 not complete - report the failure, not a guess.
+
+These checks are not optional decoration: the `assets/rules/` rules mandate
+them, and `verity-mind doctor` (plus the knowledge gate in `update`) runs them
+and fails loudly. `lifecycle.yml` is the CRUD contract that decides which
+`.verity-mind/` files may be created, read, refreshed, and removed. If any of
+those links is missing, a completion claim is not backed - say so.
+
+## Knowledge base lifecycle (.verity-mind/)
+
+The knowledge base is the project's structured understanding, stored under
+`.verity-mind/`. It is **user-owned**: VERITY MIND seeds and refreshes it but
+never clobbers a file the user has edited. The create/read/update/delete
+contract for each file class is the machine-readable policy `lifecycle.yml`
+(shipped with this skill) - read it before touching `.verity-mind/`.
+
+How the CRUD actually happens:
+
+- **Create** - `verity-mind init` seeds the scaffold once (ownership `seed`).
+- **Read** - `knowledge-validator` and the scanners read it; `doctor` checks
+  it before anything is trusted.
+- **Update** - `verity-mind update` discovers the current project state
+  (project name, languages, test frameworks), merges it without dropping
+  `confirmed` facts, and marks what has gone stale in
+  `.verity-mind/state/update.yml`. It never deletes files.
+- **Delete** - only `uninstall` removes files this product owns; it keeps a
+  modified file that the user has since edited.
 
 ## Pick the risk level first
 

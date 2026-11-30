@@ -9,8 +9,14 @@ import { componentsFor } from '../../core/registry.js';
 import { checkForUpdate, type UpdateCheck } from '../../core/version-check.js';
 import type { InstallContext } from '../../core/context.js';
 import type { PlannedOp } from '../../core/installer.js';
+import type { Manifest } from '../../core/schema.js';
 import { shortenPath } from './install.js';
 import { syncScannerConfig } from '../../intelligence/update-scanners.js';
+import { createDiscoveryEngine } from '../../intelligence/discovery/index.js';
+import { createKnowledgeStore, type MarkStaleResult } from '../../intelligence/knowledge/index.js';
+import { sha256File } from '../../core/hash.js';
+import { runScript } from '../../core/shared/skill-scripts.js';
+import path from 'node:path';
 
 export interface UpdateResult {
   command: 'update';
@@ -33,8 +39,74 @@ export interface UpdateResult {
     languages: string[];
     testFrameworks: string[];
   };
+  /** Number of fact keys demoted to `stale` by the knowledge merge (project scope only). */
+  knowledgeStale?: number;
+  /** True when `knowledge-validator` reported malformed knowledge documents (project scope only). */
+  knowledgeDocsBroken?: boolean;
   /** Whether a newer package version is published, and how to fetch it. */
   updateCheck?: UpdateCheck;
+}
+
+/**
+ * Discover the current project state, merge it into the user-owned knowledge
+ * base, and persist the result to `state/update.yml` - unless the user has since
+ * edited that file, in which case the merge is reported but not persisted.
+ *
+ * A confirmed fact is never overwritten; a fact discovery no longer re-sees is
+ * demoted to `stale` so the next report names it.
+ *
+ * Also runs the hard gate: `knowledge-validator` reports malformed knowledge
+ * documents as a broken state. Stale tests are intentionally NOT part of this
+ * gate - they are expected in work-in-progress trees and are surfaced by
+ * `doctor` rather than blocking an update.
+ */
+interface KnowledgeSyncResult {
+  /** Number of fact keys demoted to `stale` by the knowledge merge. */
+  staleCount: number;
+  /** True when `knowledge-validator` reported malformed documents. */
+  knowledgeDocsBroken: boolean;
+}
+
+async function runKnowledgeSync(
+  ctx: InstallContext,
+  manifest: Manifest,
+  dryRun: boolean,
+  messages: string[],
+): Promise<KnowledgeSyncResult> {
+  const engine = createDiscoveryEngine();
+  const store = createKnowledgeStore();
+  const discovered = await engine.discover(ctx.projectRoot);
+  const base = await store.load(ctx.projectRoot);
+
+  const stateUpdatePath = path.join(ctx.projectRoot, '.verity-mind', 'state', 'update.yml');
+  const installedSha = manifest.seeds.find((seed) => seed.path === stateUpdatePath)?.sha256;
+  const currentSha = await sha256File(stateUpdatePath);
+  const userEdited = currentSha !== null && installedSha !== undefined && currentSha !== installedSha;
+
+  const report: MarkStaleResult = await store.markStale(ctx.projectRoot, base, discovered, dryRun || userEdited);
+
+  if (report.updated && report.staleKeys.length > 0) {
+    messages.push(
+      `Knowledge base: ${report.staleKeys.length} fact(s) marked stale, ${report.addedKeys.length} new.`,
+    );
+  } else if (!report.updated && report.staleKeys.length > 0) {
+    messages.push(
+      `Knowledge base: ${report.staleKeys.length} fact(s) stale; not persisted because state/update.yml was edited since install.`,
+    );
+  }
+
+  const knowledgeValid = runScript(ctx, 'knowledge-validator', [], ctx.projectRoot);
+  const issues = Array.isArray(knowledgeValid.parsed?.issues)
+    ? (knowledgeValid.parsed!.issues as string[])
+    : [];
+  const knowledgeDocsBroken = !knowledgeValid.ok && issues.length > 0;
+  if (knowledgeDocsBroken) {
+    messages.push(
+      `Knowledge base: ${issues.length} malformed document(s) - ${issues.join('; ')}. Run \`verity-mind init\` or fix the docs.`,
+    );
+  }
+
+  return { staleCount: report.staleKeys.length, knowledgeDocsBroken };
 }
 
 /**
@@ -98,9 +170,14 @@ export async function updateCommand(
     if (ctx.dryRun) {
       // Dry run: detect but don't write scanner config
       let scannerSync: UpdateResult['scannerSync'];
+      let knowledgeStale: number | undefined;
+      let knowledgeDocsBroken: boolean | undefined;
       if (ctx.scope === 'project') {
         const syncResult = await syncScannerConfig(ctx);
         scannerSync = { updated: false, languages: syncResult.languages, testFrameworks: syncResult.testFrameworks };
+        const knowledgeSync = await runKnowledgeSync(ctx, migrated, true, messages);
+        knowledgeStale = knowledgeSync.staleCount;
+        knowledgeDocsBroken = knowledgeSync.knowledgeDocsBroken;
       }
       return {
         command: 'update',
@@ -117,6 +194,8 @@ export async function updateCommand(
         schemaMigrated: applied.length,
         messages,
         scannerSync,
+        knowledgeStale,
+        knowledgeDocsBroken,
         updateCheck,
       };
     }
@@ -126,17 +205,27 @@ export async function updateCommand(
 
     // Sync scanner config (project scope only)
     let scannerSync: UpdateResult['scannerSync'];
+    let knowledgeStale: number | undefined;
+    let knowledgeDocsBroken: boolean | undefined;
     if (ctx.scope === 'project') {
       const syncResult = await syncScannerConfig(ctx);
       scannerSync = { updated: syncResult.updated, languages: syncResult.languages, testFrameworks: syncResult.testFrameworks };
       if (syncResult.updated) {
         messages.push(`Scanner config updated: ${syncResult.languages.length} language(s), ${syncResult.testFrameworks.length} test framework(s) detected.`);
       }
+      const knowledgeSync = await runKnowledgeSync(ctx, migrated, false, messages);
+      knowledgeStale = knowledgeSync.staleCount;
+      knowledgeDocsBroken = knowledgeSync.knowledgeDocsBroken;
     }
 
     return {
       command: 'update',
-      exitCode: result.conflicts.length > 0 && !ctx.force ? 4 : 0,
+      exitCode:
+        result.conflicts.length > 0 && !ctx.force
+          ? 4
+          : knowledgeDocsBroken === true
+            ? 5
+            : 0,
       scope: ctx.scope,
       adapters: adapters.map((adapter) => adapter.id),
       dryRun: false,
@@ -149,6 +238,8 @@ export async function updateCommand(
       schemaMigrated: applied.length,
       messages,
       scannerSync,
+      knowledgeStale,
+      knowledgeDocsBroken,
       updateCheck,
     };
   };

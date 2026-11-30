@@ -20,11 +20,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { loadScannerConfig } from './lib/scanner-config.mjs';
+import { SCANNER_DEFAULTS } from './lib/scanner-defaults.mjs';
 
-const DEFAULT_CONFIG = {
-  extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs', '.cpp', '.cc', '.c', '.h', '.php', '.rb', '.swift', '.kt', '.scala'],
-  excludePatterns: ['**/*.test.ts', '**/*.test.tsx', '**/*.test.js', '**/*.test.jsx', '**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', '**/*.spec.jsx', '**/fixtures/**', '**/mocks/**', '**/__mocks__/**', '**/*.d.ts'],
-};
+const DEFAULT_CONFIG = SCANNER_DEFAULTS['dead-code-scanner'] ?? {};
 
 const config = loadScannerConfig('dead-code-scanner', DEFAULT_CONFIG);
 const SOURCE_EXT = new Set(Array.isArray(config.extensions) ? config.extensions : DEFAULT_CONFIG.extensions);

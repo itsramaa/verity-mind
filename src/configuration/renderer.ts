@@ -2,7 +2,7 @@ import type { AgentRule, InternalConfigModel } from './model.js';
 import type { Ownership } from './ownership.js';
 
 /**
- * An adapter-native configuration renderer (PRD extension §3).
+ * An adapter-native configuration renderer.
  *
  * A renderer takes the single internal model and turns it into the concrete
  * files that one agent actually reads, in that agent's own syntax. Cursor gets

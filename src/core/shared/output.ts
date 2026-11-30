@@ -1,5 +1,5 @@
 /**
- * Shared output helpers (PRD extension §7.5, §9.2).
+ * Shared output helpers.
  *
  * The one place that formats machine-readable output, so the CLI and any tool
  * that emits JSON agree on shape and trailing newline.

@@ -10,7 +10,7 @@ import { classifyOwnership, type Ownership } from './ownership.js';
 import type { ConfigRenderer, RenderedFile } from './renderer.js';
 
 /**
- * The configuration manager (PRD extension §2, §5).
+ * The configuration manager.
  *
  * It plans every change first, decides for each one whether the chosen
  * management mode allows it, and only then writes - always preserving content

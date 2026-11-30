@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 
 /**
- * Shared process runner (PRD extension §7.5, §9).
+ * Shared process runner.
  *
  * The one place that shells out. The CLI and any tool that needs to probe or
  * run an external command go through here so the behavior - how errors surface,

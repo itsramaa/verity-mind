@@ -6,7 +6,7 @@ import type { InstallContext } from '../../core/context.js';
 /**
  * Existing global skills, discovery only.
  *
- * PRD §10: find the skills a user already has, never copy them, never overwrite
+ * Find the skills a user already has, never copy them, never overwrite
  * them, never delete them. This module only reads. The registry it returns is
  * what gets recorded in the install state so a later run can spot a conflict
  * before writing anything.

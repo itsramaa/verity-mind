@@ -19,6 +19,11 @@ function check() {
   const issues = [];
 
   for (const file of files) {
+    // scanners.yml is runtime scanner config, not a knowledge document with a
+    // confidence status - skip it here (doctor's template-integrity check
+    // covers template parsing separately).
+    if (file === 'scanners.yml') continue;
+
     const text = readFileSync(path.join(CONFIG_DIR, file), 'utf8');
     const lines = text.split('\n');
     const hasVersion = lines.some((line) => /^version:\s*\d+/.test(line.trim()));

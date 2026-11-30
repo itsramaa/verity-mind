@@ -18,7 +18,8 @@ export interface ScannerSyncResult {
   extensions: string[];
 }
 
-const LANGUAGE_MARKERS: Record<string, string[]> = {
+/** Language markers used to detect which languages a project uses. */
+export const LANGUAGE_MARKERS: Record<string, string[]> = {
   typescript: ['tsconfig.json'],
   javascript: ['package.json'],
   python: ['requirements.txt', 'pyproject.toml', 'setup.py'],
@@ -35,7 +36,8 @@ const LANGUAGE_MARKERS: Record<string, string[]> = {
   cplusplus: ['CMakeLists.txt', 'Makefile'],
 };
 
-const TEST_FRAMEWORKS: Record<string, string[]> = {
+/** Test-framework dependency markers used to detect which test frameworks a project uses. */
+export const TEST_FRAMEWORKS: Record<string, string[]> = {
   vitest: ['vitest'],
   jest: ['jest'],
   mocha: ['mocha'],

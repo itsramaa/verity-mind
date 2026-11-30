@@ -4,7 +4,7 @@ import type { InstallContext } from '../../core/context.js';
 /**
  * Graphify integration, detection only.
  *
- * PRD §9 is explicit: Graphify is external code intelligence; VERITY MIND must
+ * By design, Graphify is external code intelligence; VERITY MIND must
  * reuse it, never rebuild it. So this module's only job is to decide *how* the
  * host would be queried - CLI or MCP - and record that choice. The actual
  * queries belong to the discovery layer (v0.2), and this file stays out of the

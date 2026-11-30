@@ -1,5 +1,6 @@
 import { readTextIfExists } from './fs-atomic.js';
 import type { InstallContext } from './context.js';
+import { SCANNER_DEFAULTS } from './scanner-defaults.js';
 
 /**
  * Scanner configuration loader.
@@ -28,44 +29,6 @@ interface ScannersFile {
   updatedAt: string;
   [scannerName: string]: ScannerConfig | number | string;
 }
-
-/** Hardcoded defaults — used when config file is absent or a key is missing. */
-const DEFAULT_CONFIGS: Record<string, ScannerConfig> = {
-  'dead-code-scanner': {
-    extensions: [
-      '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs',
-      '.py', '.go', '.rs', '.java', '.cs',
-      '.cpp', '.cc', '.c', '.h', '.php', '.rb', '.swift', '.kt', '.scala',
-    ],
-    excludePatterns: [
-      '**/*.test.ts', '**/*.test.tsx', '**/*.test.js', '**/*.test.jsx',
-      '**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', '**/*.spec.jsx',
-      '**/fixtures/**', '**/mocks/**', '**/__mocks__/**', '**/*.d.ts',
-    ],
-  },
-  'duplication-scanner': {
-    windowLines: 6,
-    minClusterSize: 2,
-    extensions: [
-      '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs',
-      '.py', '.go', '.rs', '.java', '.cs',
-      '.cpp', '.cc', '.c', '.h', '.php', '.rb', '.swift', '.kt', '.scala',
-    ],
-    excludePatterns: [
-      '**/*.test.ts', '**/*.test.tsx', '**/*.test.js', '**/*.test.jsx',
-      '**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', '**/*.spec.jsx',
-      '**/node_modules/**', '**/.verity-mind/**', '**/dist/**', '**/build/**',
-      '**/out/**', '**/coverage/**', '**/*.d.ts',
-    ],
-  },
-  'stale-test-checker': {
-    testPatterns: ['**/*.test.{ts,tsx,js,jsx}', '**/*.spec.{ts,tsx,js,jsx}'],
-    resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs'],
-    excludePatterns: ['**/fixtures/**', '**/mocks/**', '**/__mocks__/**'],
-  },
-  'project-scanner': {},
-  'change-detector': {},
-};
 
 /** Cache for the parsed scanners file (per process). */
 let cached: ScannersFile | null = null;
@@ -105,7 +68,7 @@ export async function loadScannersFile(ctx: InstallContext): Promise<ScannersFil
  */
 export async function loadScannerConfig(ctx: InstallContext, scannerName: string): Promise<ScannerConfig> {
   const file = await loadScannersFile(ctx);
-  const defaults = DEFAULT_CONFIGS[scannerName] ?? {};
+  const defaults = (SCANNER_DEFAULTS[scannerName] ?? {}) as ScannerConfig;
   const overrides = (file[scannerName] as ScannerConfig) ?? {};
   return { ...defaults, ...overrides };
 }

@@ -10,7 +10,7 @@ import {
 /**
  * OpenCode adapter - recognition only.
  *
- * The PRD roadmap places the OpenCode adapter in v0.6, so this adapter detects
+ * The roadmap places the OpenCode adapter in v0.6, so this adapter detects
  * the environment and reports it, but refuses to install. Registering it this
  * way means `doctor` can tell the user "OpenCode was found, VERITY MIND cannot
  * install for it yet" and `--agent opencode` fails with that reason, instead of

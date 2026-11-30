@@ -20,13 +20,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { loadScannerConfig } from './lib/scanner-config.mjs';
+import { SCANNER_DEFAULTS } from './lib/scanner-defaults.mjs';
 
-const DEFAULT_CONFIG = {
-  windowLines: 6,
-  minClusterSize: 2,
-  extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs', '.java', '.cs', '.cpp', '.cc', '.c', '.h', '.php', '.rb', '.swift', '.kt', '.scala'],
-  excludePatterns: ['**/*.test.ts', '**/*.test.tsx', '**/*.test.js', '**/*.test.jsx', '**/*.spec.ts', '**/*.spec.tsx', '**/*.spec.js', '**/*.spec.jsx', '**/node_modules/**', '**/.verity-mind/**', '**/dist/**', '**/build/**', '**/out/**', '**/coverage/**', '**/*.d.ts'],
-};
+const DEFAULT_CONFIG = SCANNER_DEFAULTS['duplication-scanner'] ?? {};
 
 const config = loadScannerConfig('duplication-scanner', DEFAULT_CONFIG);
 const WINDOW = config.windowLines ?? 6;

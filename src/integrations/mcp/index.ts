@@ -7,7 +7,7 @@ import type { InstallContext } from '../../core/context.js';
  *
  * Reports which config files exist so `doctor` can point at them; it does not
  * parse every server's schema, because that would mean VERITY MIND owning other
- * people's configurations - exactly what the PRD forbids.
+ * people's configurations - exactly what this product forbids.
  */
 
 export type McpDiscovery = {

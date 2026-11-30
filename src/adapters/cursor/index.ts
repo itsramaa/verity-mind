@@ -12,7 +12,7 @@ import {
 /**
  * Cursor adapter.
  *
- * Paths follow the discovery locations named in the PRD (§10), which list
+ * Paths follow the discovery locations, which list
  * `~/.cursor/skills/` and `.cursor/skills/` as the skill roots. Cursor has
  * changed where it looks for rules and hooks across releases, so those paths are
  * treated as candidates rather than certainties: `doctor` prints the exact

@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * Safe merge for files VERITY MIND shares with the user (PRD extension §6.2).
+ * Safe merge for files VERITY MIND shares with the user.
  *
  * These helpers add or replace only VERITY MIND's own content and never touch
  * lines the user wrote. Two patterns are used:

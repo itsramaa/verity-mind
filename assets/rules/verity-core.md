@@ -19,6 +19,11 @@ carries the detail.
 - Attach evidence to important claims, or label the claim a hypothesis.
 - Do not mark work complete when an acceptance criterion is unmet or a required
   check did not run.
+- Keep the `.verity-mind/` knowledge base current; it is user-owned, so refresh
+  it without clobbering the user's edits.
+- A rule, script, or lifecycle contract the agent is not told to run is not a
+  capability - it is a lie. Keep the mandate, the scripts, and the enforcement
+  wired together end to end.
 - Use `// TODO` for deferred work, `// FIXME` for known bugs.
 - Do not write `// DONE` or `// COMPLETE` in code — use commit messages and verification status instead.
 - `// PARTIAL` is ambiguous; prefer `// TODO: partial <what>`.

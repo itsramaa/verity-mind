@@ -7,6 +7,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-11-30
+
+### Added
+
+- `install` now writes the instruction file (`AGENTS.md`) in the chosen scope,
+  byte-identical to what `init` writes, and records it in the manifest - one
+  command is enough for the agent to receive the mandate preamble.
+- `AGENTS.md` carries a fenced `agent-instructions` preamble section (the working
+  rules and the emphatic gate mandate), written on first run and updated in place
+  on later runs without duplicate fences.
+- **Trae IDE adapter** (supported). Trae keeps everything agent-specific under
+  `.trae/`, and each path is documented, not guessed:
+  - skills in `.trae/skills/<name>/SKILL.md` (project) and `~/.trae/skills` (global);
+  - rules in `.trae/rules/*.md` (project) and `~/.trae/user_rules/*.md` (global) -
+    Trae names the global rules directory differently from the project one;
+  - slash commands in `.trae/commands/*.md` (project) and `~/.trae/commands` (global);
+  - hooks merged into `.trae/hooks.json`.
+- Trae rule renderer: Markdown with YAML frontmatter (`description`, `globs`
+  as a quoted list, `alwaysApply`), plus a project-root `AGENTS.md` baseline
+  (project scope only - Trae imports `AGENTS.md` from the project root, so a
+  global install does not create a file nothing reads).
+- Slash-command component (`command:verity`): the `/verity` command ships as
+  `assets/commands/verity.md` and installs into any adapter that has a commands
+  directory (Trae: `.trae/commands`).
+- Trae hook payload in `assets/hooks/lifecycle.patch.json`, under a per-adapter
+  `__trae` subtree (`{"version": 1, "hooks": {"Stop": [ … ]}}`). The installer
+  selects a per-adapter subtree (`__<adapterId>`) when present and otherwise
+  falls back to the Cursor-style `hooks` document, so one patch asset serves
+  every adapter without one agent's schema leaking into another's config.
+- Trae skills discovery roots for `status` / `doctor` (`~/.trae/skills`,
+  `<project>/.trae/skills`).
+
+### Changed
+
+- `rendererFor(adapterId, scope)` now takes the install scope, so a renderer can
+  choose a scope-specific path (Trae: `.trae/rules` vs `.trae/user_rules`).
+- `ComponentKind` and the engineering-config schema accept a `command`
+  component; `install` / `init` labels and `--agent` help list Trae.
+- `AGENTS.md` is a project-root convention, so it is emitted for project-scope
+  installs only across **every** adapter (`cursor`, `trae`, `opencode`,
+  `generic`); a global install no longer writes a stray `~/AGENTS.md`.
+- The checkpoint default task id now derives from the working directory name
+  (`defaultTaskId`) instead of the constant `default`, so checkpoints from
+  unrelated projects no longer collide on one task row. Pass `--task-id`
+  explicitly to keep several tasks apart in one directory.
+- The three shipped rule assets (`verity-core`, `verity-verification`,
+  `verity-ownership`) declare `alwaysApply: true`, so Cursor/Trae keep them
+  always-on rather than auto-attached.
+- `references/cli.md` lists `trae` in the `--agent` set, and the `SKILL.md`
+  description was trimmed to cut its fixed per-turn token cost.
+
+### Fixed
+
+- The instruction preamble is no longer dropped from `AGENTS.md`; the mandate
+  reaches the agent instead of being dead code.
+
 ## [0.1.4] - 2026-11-30
 
 ### Added

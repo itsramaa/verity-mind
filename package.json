@@ -1,6 +1,6 @@
 {
   "name": "verity-mind",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Engineering intelligence layer for AI coding agents. Installer CLI for VERITY MIND skills, rules, and hooks.",
   "repository": {
     "type": "git",
@@ -17,6 +17,8 @@
     "cli",
     "installer",
     "cursor",
+    "trae",
+    "trae-ide",
     "opencode",
     "engineering",
     "engineering-workflow",
